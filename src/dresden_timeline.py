@@ -86,6 +86,9 @@ def build(data_dir, test="02", train="00"):
     # display order only: cluster 1 is the one whose training windows had the lowest mean temperature
     cl_temp = [wt.loc[wt.stable, "temp"].to_numpy()[model["km"].labels_ == c].mean() for c in range(7)]
     order = {int(c): i + 1 for i, c in enumerate(np.argsort(cl_temp))}
+    centers = np.round(model["km"].cluster_centers_[[c for c, _ in sorted(order.items(), key=lambda kv: kv[1])]], 3)
+    model_id = hashlib.sha256(json.dumps({"centers": centers.tolist(), "mu": np.round(model["mu"], 3).tolist(),
+                                          "sd": np.round(model["sd"], 3).tolist()}).encode()).hexdigest()[:16]
     te, ch2 = read_recording(paths[test]) if test != train else (tr, ch)
     w = wt if test == train else windows(te, ch2, LEVELS_C[test])
     cluster = [None] * len(w)
@@ -104,7 +107,7 @@ def build(data_dir, test="02", train="00"):
             "title": f"TU Dresden recording {test}, clusters fitted on recording {train}",
             "train_file": FILENAMES[train], "train_sha256": sha256(paths[train]),
             "shown_file": FILENAMES[test], "shown_sha256": sha256(paths[test]),
-            "in_sample": test == train,
+            "in_sample": test == train, "model_id": model_id,
             "source": RECORD_URL, "license": "CC BY 4.0", "license_url": "https://creativecommons.org/licenses/by/4.0/",
             "attribution": ("Bartels, J.-H. (2022). Raw Data for Evaluation of Measurement Uncertainty in Structural Health Monitoring "
                             "Systems Under Temperature Influence, version 1.0. Institute of Concrete Structures, TU Dresden. Zenodo. "
