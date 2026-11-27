@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Micro-Epsilon Störungserkennung (STUMPY)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .card { background: #1e293b; padding: 14px; border-radius: 10px; border: 1px solid #334155; }
+    .label { font-size: 0.8rem; color: #94a3b8; }
+    .value { font-size: 1.4rem; font-weight: 700; margin-top: 4px; }
+    .ok { color: #22c55e; } .alert { color: #ef4444; } .warn { color: #f59e0b; }
+    .controls { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+    button { background: #334155; color: white; border: none; padding: 9px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    button.active { background: #22c55e; color: #0f172a; }
+    button.primary { background: #3b82f6; }
+    button.danger { background: #ef4444; }
+    button.ai { background: #8b5cf6; }
+    .chart-box { background: #1e293b; padding: 14px; border-radius: 10px; border: 1px solid #334155; height: 260px; margin-bottom: 16px; }
+    .panel { background: #1e293b; padding: 16px; border-radius: 10px; border: 1px solid #334155; margin-bottom: 16px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #334155; }
+    select { background: #0f172a; color: #f8fafc; border: 1px solid #475569; padding: 5px 8px; border-radius: 4px; }
+    #aiOutput { white-space: pre-wrap; color: #e2e8f0; margin-top: 10px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <h2>Micro-Epsilon Monitor <span id="idBadge" style="font-size:0.9rem; color:#94a3b8;"></span></h2>
+
+  <div class="grid">
+    <div class="card"><div class="label">Abstand (mm)</div><div class="value" id="distVal">--</div></div>
+    <div class="card"><div class="label">Peak-to-Peak (mm)</div><div class="value" id="ptpVal">--</div></div>
+    <div class="card"><div class="label">STUMPY Score</div><div class="value" id="mpVal">0.0000</div></div>
+    <div class="card"><div class="label">Maschinenzustand</div><div class="value" id="stateVal">läuft</div></div>
+    <div class="card"><div class="label">Betriebszeit (s)</div><div class="value" id="opTimeVal">0.0</div></div>
+    <div class="card"><div class="label">Status</div><div class="value ok" id="statusVal">OK</div></div>
+  </div>
+
+  <div class="controls">
+    <span style="color:#94a3b8; font-size:0.9rem;">Zustand:</span>
+    <button id="btn-läuft" class="active" onclick="setState('läuft')">Läuft</button>
+    <button id="btn-steht" onclick="setState('steht')">Steht</button>
+    <button id="btn-rüstet" onclick="setState('rüstet')">Rüstet</button>
+    <span style="margin-left:10px;"></span>
+    <button id="btn-sensor-toggle" class="danger" onclick="toggleSensor()">Sensor stoppen</button>
+    <button class="primary" onclick="saveRun()">Ablauf speichern (CSV)</button>
+    <button class="danger" onclick="triggerDefect()">Störung simulieren</button>
+    <button class="ai" onclick="runSummary()">STUMPY-Auswertung</button>
+  </div>
+
+  <div class="chart-box"><canvas id="liveChart"></canvas></div>
+
+  <div class="panel">
+    <strong>Lokale STUMPY-Auswertung</strong>
+    <div id="aiOutput" style="color:#94a3b8;">Klicke auf "STUMPY-Auswertung", um die erkannten Störungen zusammenzufassen.</div>
+  </div>
+
+
+
+
+
+  <div class="panel">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong>Störungsprotokoll (Muss 2)</strong>
+      <div>
+        <label style="font-size:0.85rem; color:#94a3b8;">Filter Label: </label>
+        <select id="labelFilter" onchange="loadFaults()">
+          <option value="">Alle</option>
+          <option value="Unklassifiziert">Unklassifiziert</option>
+          <option value="Vibration">Vibration</option>
+          <option value="Materialfehler">Materialfehler</option>
+          <option value="Sensordrift">Sensordrift</option>
+        </select>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>#</th><th>Beginn</th><th>Ende</th><th>Dauer (s)</th><th>Max STUMPY</th><th>Störungsart (Label)</th></tr></thead>
+      <tbody id="faultTableBody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const ctx = document.getElementById("liveChart").getContext("2d");
+    const chart = new Chart(ctx, {
+      type: "line",
+      data: { labels: [], datasets: [{ label: "Abstand (mm)", data: [], borderColor: "#38bdf8", borderWidth: 2, pointRadius: 0, tension: 0.15 }] },
+      options: { animation: false, responsive: true, maintainAspectRatio: false, scales: { x: { display: false }, y: { grid: { color: "#334155" }, ticks: { color: "#cbd5e1" } } } }
+    });
+
+    let lastFaultCount = -1;
+    const ws = new WebSocket(`ws://${location.host}/ws`);
+    ws.onmessage = (event) => {
+      const d = JSON.parse(event.data);
+      document.getElementById("idBadge").textContent = `[${d.machine_id} | ${d.sensor_id} | ${d.mode}]`;
+      document.getElementById("distVal").textContent = d.distance_mm.toFixed(4);
+      document.getElementById("ptpVal").textContent = d.peak_to_peak.toFixed(4);
+      document.getElementById("mpVal").textContent = d.mp_score.toFixed(4);
+      document.getElementById("stateVal").textContent = d.machine_state;
+      document.getElementById("opTimeVal").textContent = d.operating_seconds.toFixed(1);
+
+      const statusEl = document.getElementById("statusVal");
+      if (d.machine_state !== "läuft") {
+        statusEl.textContent = "PAUSIERT";
+        statusEl.className = "value warn";
+      } else {
+        statusEl.textContent = d.defect ? "STÖRUNG" : "OK";
+        statusEl.className = d.defect ? "value alert" : "value ok";
+      }
+
+      chart.data.labels.push(d.timestamp);
+      chart.data.datasets[0].data.push(d.distance_mm);
+      if (chart.data.labels.length > 80) { chart.data.labels.shift(); chart.data.datasets[0].data.shift(); }
+      chart.update();
+
+      if (d.fault_count !== lastFaultCount) {
+        lastFaultCount = d.fault_count;
+        loadFaults();
+      }
+    };
+
+    async function setState(state) {
+      await fetch(`/api/state/${state}`, { method: "POST" });
+      ["läuft", "steht", "rüstet"].forEach(s => {
+        document.getElementById(`btn-${s}`).className = (s === state) ? "active" : "";
+      });
+    }
+
+    async function toggleSensor() {
+      const res = await fetch("/api/sensor/toggle", { method: "POST" });
+      const data = await res.json();
+      const btn = document.getElementById("btn-sensor-toggle");
+      if (data.sensor_running) {
+        btn.textContent = "Sensor stoppen";
+        btn.className = "danger";
+      } else {
+        btn.textContent = "Sensor starten";
+        btn.className = "active";
+      }
+    }
+
+   async function saveRun() {
+  if (window.pywebview && window.pywebview.api) {
+    const res = await window.pywebview.api.save_csv();
+    if (res.status === "saved") {
+      alert("Gespeichert unter: " + res.path);
+    }
+  } else {
+    window.location.href = "/api/export";
+  }
+}
+
+    async function triggerDefect() {
+      await fetch("/api/simulate-defect", { method: "POST" });
+    }
+
+    async function loadFaults() {
+      const filter = document.getElementById("labelFilter").value;
+      const res = await fetch(`/api/faults?label=${encodeURIComponent(filter)}`);
+      const faults = await res.json();
+      const tbody = document.getElementById("faultTableBody");
+      tbody.innerHTML = faults.map(f => `
+        <tr>
+          <td>${f.id}</td>
+          <td>${f.start_str}</td>
+          <td>${f.end_str || "..."}</td>
+          <td>${f.duration_s}s</td>
+          <td>${f.max_mp_score}</td>
+          <td>
+            <select onchange="updateLabel(${f.id}, this.value)">
+              ${["Unklassifiziert", "Vibration", "Materialfehler", "Sensordrift"].map(l =>
+                `<option value="${l}" ${f.label === l ? "selected" : ""}>${l}</option>`
+              ).join("")}
+            </select>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function updateLabel(id, label) {
+      await fetch(`/api/faults/${id}/label`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ label })
+      });
+    }
+
+    async function runSummary() {
+      const out = document.getElementById("aiOutput");
+      out.textContent = "Berechne STUMPY-Auswertung...";
+      const res = await fetch("/api/ai/analyze", { method: "POST" });
+      const data = await res.json();
+      out.textContent = data.analysis;
+    }
+    
+  </script>
+</body>
+</html>
