@@ -1,1 +1,4 @@
 pyserial>=3.5
+numpy
+pandas
+scikit-learn>=1.4
