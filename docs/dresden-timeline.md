@@ -9,3 +9,12 @@ Run: `python src/dresden_timeline.py <data_dir> [--test 02] --out-dir results/ti
 - Windows are grouped by timestamp (`floor(seconds / 300)`). The experiment in `dresden_clustering.py` groups by row count (`rows // 300`). Recording 02 has 3 gaps of about 31 s (30 rows missing), so after the first gap the window boundaries here differ slightly from that experiment, and this view is not a replay of its tables. Recording 00 is regular, so the two agree there. A gap longer than a window shows as empty windows.
 - The page shows the SHA-256 of the shown file (full hashes of both files are in `timeline.json`) and says whether the clusters were fitted on the shown file (in-sample) or on another one.
 - Attribution (CC BY 4.0) is shown in the About section and stored in `timeline.json`: Bartels, J.-H. (2022), Institute of Concrete Structures, TU Dresden, https://doi.org/10.5281/zenodo.7178305, with a note that the shown values are computed from the data.
+
+## Pattern review
+
+Click a window in the chart or the coloured band to inspect it: raw mean distance (mm), change (um) and PT100 temperature of that window are shown together, and all windows of its pattern are shaded. A name and a note can be saved for that pattern; they then appear in the legend, the table and the tooltip.
+
+- A name is a note written by a person. It does not retrain or change the model, and the patterns stay numbered groups. Windows not assigned to a pattern cannot be named.
+- Names are saved in the browser's local storage (this browser only), under a key made from the SHA-256 of the shown file, the SHA-256 of the training file and a short model id (`model_id` in `timeline.json`, a hash of the rounded cluster centres and scaling). A different recording, different training file or regenerated model that changes the centres starts with no names, so a name cannot appear on patterns it was not written for.
+- Export writes the names to a JSON file with that key; Import accepts only a file with the same key. If browser storage is unavailable the page says so and Export is the way to keep the names.
+- Not included: shared storage between people, user accounts, roles, or any use of the names by the model.

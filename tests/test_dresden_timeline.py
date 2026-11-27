@@ -84,6 +84,14 @@ class TimelineTest(unittest.TestCase):
     def test_in_sample_flag(self):
         self.assertTrue(tl.build(self.d, test="00")["meta"]["in_sample"])
 
+    def test_model_id_is_stable_and_tied_to_the_model(self):
+        a = tl.build(self.d, test="02")["meta"]["model_id"]
+        b = tl.build(self.d, test="02")["meta"]["model_id"]
+        self.assertEqual(a, b)
+        self.assertEqual(len(a), 16)
+        write_csv(os.path.join(self.d, dc.FILENAMES["00"]), dc.LEVELS_C["00"], seed=5)   # different training data
+        self.assertNotEqual(a, tl.build(self.d, test="02")["meta"]["model_id"])
+
 
 if __name__ == "__main__":
     unittest.main()

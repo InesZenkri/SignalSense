@@ -1,52 +1,123 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Dresden timeline</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sensor timeline</title>
 <style>
-body{font:14px system-ui,sans-serif;margin:16px;color:#222;max-width:1100px}
-.banner{background:#fff4d6;border:1px solid #e0b84a;padding:8px 12px;border-radius:6px;margin-bottom:10px}
-.banner b{display:block;margin-bottom:2px}
-small{color:#555} canvas{width:100%;display:block;border:1px solid #ddd;margin-top:6px}
-#tip{position:fixed;background:#222;color:#fff;padding:4px 8px;border-radius:4px;font-size:12px;pointer-events:none;display:none;white-space:pre}
-.sw{display:inline-block;width:11px;height:11px;margin:0 3px 0 10px;vertical-align:-1px}
-table{border-collapse:collapse;margin:10px 0;font-size:12px}td,th{border-bottom:1px solid #eee;padding:3px 10px;text-align:right}th:first-child,td:first-child{text-align:left}details{margin-top:8px;font-size:12px;color:#444}summary{cursor:pointer}</style></head><body>
-<h2>Sensor timeline</h2>
-<p id="sub"><small></small></p>
-<label>Distance channel <select id="ch"></select></label>
-<span id="count"></span>
-<canvas id="c" height="460"></canvas>
-<div id="legend"></div>
-<table id="pat"></table>
-<details><summary>About this view</summary><div id="about"></div></details><div id="tip"></div>
+:root{--ink:#251f21;--ink2:#585254;--ink3:#8d8789;--rule:#eae9ea;--sand:#f4efec;--teal:#73a89a;--tealbg:rgba(115,168,154,.16);--red:#ed313e}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:14px/22px -apple-system,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.01em}
+.page{max-width:1280px;margin:0 auto;padding:32px 36px 48px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:24px}
+h1{font:400 30px/36px Georgia,"Times New Roman",serif;letter-spacing:-.025em;margin:0}
+.sub{color:var(--ink2);margin:4px 0 0;max-width:640px}
+.ch{display:flex;align-items:center;gap:10px;color:var(--ink2);font-size:13px;white-space:nowrap}
+select{appearance:none;font:inherit;color:var(--ink);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23585254' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center;border:1px solid #d9d6d7;border-radius:4px;padding:7px 32px 7px 12px;cursor:pointer}
+select:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;align-items:start}
+.card{border:1px solid var(--rule);border-radius:8px;background:#fff}
+.chart{padding:16px 16px 8px}
+canvas{display:block;width:100%;cursor:crosshair}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 4px 8px;color:var(--ink2);font-size:12px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+.sec{margin:32px 0 8px;font:400 19px/24px Georgia,serif;letter-spacing:-.02em}
+.rows{border-top:1px solid var(--rule)}
+.row{display:grid;grid-template-columns:minmax(150px,1.3fr) 70px 1.1fr 1.1fr;gap:12px;padding:8px 4px;border-bottom:1px solid var(--rule);font-size:13px;align-items:center}
+.row.h{color:var(--ink3);font-size:12px;padding-top:6px;padding-bottom:6px}
+.row .n{line-height:20px;display:flex;align-items:center;gap:8px;font-weight:600}.row .n i{width:9px;height:9px;border-radius:50%;flex:none}.row .n span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.num{color:var(--ink2);font-variant-numeric:tabular-nums}
+.note{color:var(--ink3);font-size:12px;margin:8px 4px 0}
+aside{position:sticky;top:24px;padding:20px}
+aside h2{font:400 19px/24px Georgia,serif;letter-spacing:-.02em;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+aside h2 i{width:10px;height:10px;border-radius:50%;flex:none}
+.hint{color:var(--ink2);margin:0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;margin:14px 0 4px;padding:12px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);font-size:13px}
+.kv dt{color:var(--ink3)}.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+label{display:block;font-size:12px;color:var(--ink2);margin:14px 0 4px}
+input[type=text],textarea{width:100%;font:inherit;color:var(--ink);border:1px solid #d9d6d7;border-radius:4px;padding:8px 10px;background:#fff}
+textarea{resize:vertical;min-height:84px}
+.actions{display:flex;align-items:center;gap:8px;margin-top:14px}
+button{font:inherit;font-weight:600;border-radius:4px;padding:8px 16px;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:#fff}
+button.ghost{background:#fff;color:var(--ink);border-color:#d9d6d7}
+button.link{border:0;background:none;color:var(--ink2);font-weight:400;padding:0;text-decoration:underline;text-underline-offset:3px}
+.status{color:var(--ink2);font-size:12px}.status.ok{color:#3c7a6a}
+.fine{margin-top:18px;padding-top:12px;border-top:1px solid var(--rule);color:var(--ink3);font-size:12px;line-height:18px}
+.fine .link{font-size:12px;margin-right:12px}
+details{margin-top:32px;color:var(--ink2);font-size:12px;line-height:19px}summary{cursor:pointer;font-size:13px;color:var(--ink)}
+details p{margin:8px 0;max-width:900px;word-break:break-word}a{color:var(--ink)}
+#tip{position:fixed;background:var(--ink);color:#fff;padding:6px 10px;border-radius:4px;font-size:12px;line-height:18px;pointer-events:none;display:none;white-space:pre;z-index:5}
+@media(max-width:960px){.page{padding:20px 16px 40px}header{flex-direction:column;align-items:flex-start}.grid{grid-template-columns:1fr}aside{position:static}.row{grid-template-columns:1fr 1fr;row-gap:2px}.row.h{display:none}.row>:nth-child(2){text-align:right}.row>:nth-child(3)::before{content:'PT100 °C  ';color:var(--ink3)}.row>:nth-child(4)::before{content:'Change µm  ';color:var(--ink3)}}
+</style></head><body><div class="page">
+<header><div><h1>Sensor timeline</h1><p class="sub" id="sub"></p></div>
+<label class="ch" style="margin:0">Distance channel <select id="ch"></select></label></header>
+<div class="grid"><main>
+<div class="card chart"><canvas id="c"></canvas><div class="legend" id="legend"></div></div>
+<h3 class="sec">Patterns in this recording</h3>
+<div class="rows" id="pat"></div>
+<p class="note">Ranges are the median and 10th to 90th percentile of the windows in each pattern. They describe the data, they are not names or limits.</p>
+<details><summary>About this view</summary><div id="about"></div></details>
+</main><aside class="card" id="rev"></aside></div>
+<div id="tip"></div></div>
 <script id="data" type="application/json">__TIMELINE_DATA__</script>
 <script>
 const D=JSON.parse(document.getElementById('data').textContent),M=D.meta,W=D.windows;
-const COL=['#4e79a7','#59a14f','#edc949','#f28e2b','#e15759','#b07aa1','#76b7b2'];
+const COL=['#5b7fa6','#6aa384','#d6b656','#d98e4a','#c96b6b','#9a7fb0','#5fa8a8'];
 const $=id=>document.getElementById(id);
-$('sub').firstChild.textContent=(M.in_sample?'Patterns were fitted on this same recording. ':'Patterns were fitted on a different recording and only applied here, so a match is not expected to be exact. ')+'Exploratory, patterns are numbered groups, not diagnoses.';
-$('about').innerHTML='<p>Recording: '+M.shown_file+' (SHA-256 '+M.shown_sha256+'). Patterns fitted on '+M.train_file+' (SHA-256 '+M.train_sha256+').</p><p>Data: '+M.attribution+' Licence: <a href="'+M.license_url+'">'+M.license+'</a>. Record: <a href="'+M.source+'">'+M.source+'</a>. Sensors: '+M.sensors+'.</p><p>'+M.feature+'. '+M.cluster_note.replace(/cluster/gi,m=>m[0]=='C'?'Pattern':'pattern')+' '+M.unclustered_note+' '+M.model+'.</p>';
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='pattern-review:'+M.shown_sha256+':'+M.train_sha256+':'+M.model_id;
+let R_={},sel=null,selWin=null,storeOk=true,flash='',flashOk=false;
+try{R_=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){storeOk=false}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(R_));storeOk=true}catch(e){storeOk=false}}
+const pname=c=>'Pattern '+c+(R_[c]&&R_[c].name?': '+R_[c].name:'');
+const say=(m,ok)=>{flash=m;flashOk=!!ok};
+$('sub').textContent=(M.in_sample?'Patterns were fitted on this same recording.':'Patterns were fitted on a different recording and only applied here, so an exact match is not expected.')+' Exploratory: numbered groups, not diagnoses.';
 M.channels.forEach((c,i)=>{const o=document.createElement('option');o.value=i;o.textContent=c+(i==0?' (default)':'');$('ch').appendChild(o)});
-$('count').textContent='  '+W.filter(w=>w.stable).length+' of '+W.length+' windows assigned to a pattern';
-$('legend').innerHTML=COL.map((c,i)=>'<span class="sw" style="background:'+c+'"></span>Pattern '+(i+1)).join('')+'<span class="sw" style="background:#ccc"></span>not assigned';
-const cv=$('c'),ctx=cv.getContext('2d');let geom;
+$('about').innerHTML='<p><b>Data.</b> '+esc(M.attribution)+' Licence: <a href="'+esc(M.license_url)+'">'+esc(M.license)+'</a>. Record: <a href="'+esc(M.source)+'">'+esc(M.source)+'</a>. Sensors: '+esc(M.sensors)+'.</p><p><b>Files.</b> Shown: '+esc(M.shown_file)+' (SHA-256 '+esc(M.shown_sha256)+'). Patterns fitted on: '+esc(M.train_file)+' (SHA-256 '+esc(M.train_sha256)+').</p><p><b>Method.</b> '+esc(M.feature)+'. '+esc(M.cluster_note.replace(/cluster/gi,m=>m[0]=='C'?'Pattern':'pattern'))+' '+esc(M.unclustered_note)+' '+esc(M.model)+'. '+W.filter(w=>w.stable).length+' of '+W.length+' windows are assigned to a pattern.</p>';
 function q(a,p){a=a.slice().sort((x,y)=>x-y);return a[Math.min(a.length-1,Math.floor(p*(a.length-1)+.5))]}
-function table(){const k=+$('ch').value;let h='<tr><th>Pattern</th><th>windows</th><th>PT100 C, median (10th to 90th pct)</th><th>'+M.channels[k]+' change um, median (10th to 90th pct)</th></tr>';
-for(let c=1;c<=7;c++){const ws=W.filter(w=>w.cluster===c);if(!ws.length)continue;const t=ws.map(w=>w.temp_C),d=ws.map(w=>w.um[k]);const f=(a,n)=>q(a,.5).toFixed(n)+' ('+q(a,.1).toFixed(n)+' to '+q(a,.9).toFixed(n)+')';
-h+='<tr><td><span class="sw" style="background:'+COL[c-1]+';margin:0 6px 0 0"></span>Pattern '+c+'</td><td>'+ws.length+'</td><td>'+f(t,1)+'</td><td>'+f(d,1)+'</td></tr>'}
-$('pat').innerHTML=h+'<caption style="caption-side:bottom;text-align:left;color:#555;padding-top:4px">Ranges describe the windows in this recording that fell into each pattern. They are not names or limits.</caption>'}
-function draw(){table();const dpr=devicePixelRatio||1,w=cv.clientWidth,h=460;cv.width=w*dpr;cv.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
-const k=+$('ch').value,L=62,R=10,n=W.length,px=i=>L+(w-L-R)*(i+.5)/n,bw=(w-L-R)/n;
-const panels=[{y:10,h:170,key:w=>w.um[k],lab:'distance change (um)',ch:true},{y:205,h:120,key:w=>w.temp_C,lab:'PT100 (C)'}];
-geom={L,R,n,bw,px,w};
-panels.forEach(p=>{const v=W.map(p.key).filter(x=>x!==null),lo=Math.min(...v),hi=Math.max(...v),pad=(hi-lo)*.05||1,a=lo-pad,b=hi+pad,py=x=>p.y+p.h-(x-a)/(b-a)*p.h;
-ctx.strokeStyle='#ccc';ctx.strokeRect(L,p.y,w-L-R,p.h);ctx.fillStyle='#444';ctx.font='11px system-ui';ctx.textAlign='right';
-for(let t=0;t<=4;t++){const val=a+(b-a)*t/4;ctx.fillText(val.toFixed(Math.abs(b-a)>20?0:1),L-4,py(val)+4);ctx.strokeStyle='#eee';ctx.beginPath();ctx.moveTo(L,py(val));ctx.lineTo(w-R,py(val));ctx.stroke()}
-ctx.save();ctx.translate(12,p.y+p.h/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.fillText(p.lab,0,0);ctx.restore();
-ctx.strokeStyle='#222';ctx.lineWidth=1.3;ctx.beginPath();let pen=false;W.forEach((r,i)=>{const val=p.key(r);if(val===null){pen=false;return}const X=px(i),Y=py(val);pen?ctx.lineTo(X,Y):ctx.moveTo(X,Y);pen=true});ctx.stroke();ctx.lineWidth=1});
-W.forEach((r,i)=>{ctx.fillStyle=r.cluster?COL[(r.cluster-1)%7]:'#ccc';ctx.fillRect(L+i*bw,350,bw+.5,34)});
-ctx.fillStyle='#444';ctx.textAlign='right';ctx.fillText('pattern',L-4,371);
-ctx.textAlign='left';ctx.fillText(W[0].start.replace('T',' '),L,410);ctx.textAlign='right';ctx.fillText(W[n-1].start.replace('T',' '),w-R,410);ctx.textAlign='center';ctx.fillText('time (one cell = '+M.window_s/60+' min window)',w/2,430)}
-cv.addEventListener('mousemove',e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,i=Math.floor((x-geom.L)/geom.bw),t=$('tip');if(i<0||i>=geom.n){t.style.display='none';return}
-const w=W[i],k=+$('ch').value;if(w.n_samples===0){t.style.display='block';t.style.left=e.clientX+12+'px';t.style.top=e.clientY+12+'px';t.textContent=w.start.replace('T',' ')+'\nno data in this window (gap in the recording)';return}t.style.display='block';t.style.left=e.clientX+12+'px';t.style.top=e.clientY+12+'px';
-t.textContent=w.start.replace('T',' ')+'\n'+M.channels[k]+' raw mean '+w.mm[k].toFixed(4)+' mm\nchange '+w.um[k].toFixed(1)+' um\nPT100 '+w.temp_C.toFixed(1)+' C\n'+(w.cluster?'Pattern '+w.cluster:'not assigned')+' ('+w.n_samples+' samples)'});
+const rng=(a,n)=>q(a,.5).toFixed(n)+' ('+q(a,.1).toFixed(n)+' to '+q(a,.9).toFixed(n)+')';
+function legend(){$('legend').innerHTML=COL.map((c,i)=>{const n=i+1;return W.some(w=>w.cluster===n)?'<span><i style="background:'+c+'"></i>'+esc(pname(n))+'</span>':''}).join('')+'<span><i style="background:#d9d6d7"></i>not assigned</span>'}
+function table(){const k=+$('ch').value;let h='<div class="row h"><span>Pattern</span><span>Windows</span><span>PT100, °C</span><span>'+esc(M.channels[k])+' change, µm</span></div>';
+for(let c=1;c<=7;c++){const ws=W.filter(w=>w.cluster===c);if(!ws.length)continue;h+='<div class="row"><span class="n"><i style="background:'+COL[c-1]+'"></i><span>'+esc(pname(c))+'</span></span><span class="num">'+ws.length+'</span><span class="num">'+rng(ws.map(w=>w.temp_C),1)+'</span><span class="num">'+rng(ws.map(w=>w.um[k]),1)+'</span></div>'}
+$('pat').innerHTML=h}
+const cv=$('c'),ctx=cv.getContext('2d');let G;
+const PAN=[{y:24,h:180},{y:244,h:100}],BAND={y:366,h:16},H=420,L=58,Rm=8;
+function draw(){legend();table();review();
+const dpr=devicePixelRatio||1,w=cv.clientWidth;cv.width=w*dpr;cv.height=H*dpr;cv.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,H);
+const k=+$('ch').value,n=W.length,bw=(w-L-Rm)/n,px=i=>L+bw*(i+.5);G={w,n,bw};
+const P=[{...PAN[0],key:x=>x.um[k],lab:'Distance change, µm'},{...PAN[1],key:x=>x.temp_C,lab:'PT100, °C'}];
+ctx.font='11px -apple-system,Helvetica,Arial,sans-serif';
+if(sel){ctx.fillStyle='rgba(115,168,154,.16)';W.forEach((r,i)=>{if(r.cluster===sel)ctx.fillRect(L+i*bw,PAN[0].y,bw+.6,PAN[1].y+PAN[1].h-PAN[0].y)})}
+P.forEach(p=>{const v=W.map(p.key).filter(x=>x!==null),lo=Math.min(...v),hi=Math.max(...v),pad=(hi-lo)*.06||1,a=lo-pad,b=hi+pad,py=x=>p.y+p.h-(x-a)/(b-a)*p.h;
+ctx.textAlign='right';ctx.fillStyle='#8d8789';ctx.strokeStyle='#eae9ea';ctx.lineWidth=1;
+for(let t=0;t<=3;t++){const val=a+(b-a)*t/3,y=Math.round(py(val))+.5;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-Rm,y);ctx.stroke();ctx.fillText(val.toFixed(Math.abs(b-a)>12?0:1),L-8,y+4)}
+ctx.textAlign='left';ctx.fillStyle='#585254';ctx.fillText(p.lab,L,p.y-9);
+ctx.strokeStyle='#251f21';ctx.lineWidth=1.4;ctx.lineJoin='round';ctx.beginPath();let pen=false;W.forEach((r,i)=>{const val=p.key(r);if(val===null){pen=false;return}const X=px(i),Y=py(val);pen?ctx.lineTo(X,Y):ctx.moveTo(X,Y);pen=true});ctx.stroke()});
+W.forEach((r,i)=>{ctx.fillStyle=r.cluster?COL[(r.cluster-1)%7]:'#e4e2e3';ctx.fillRect(L+i*bw,BAND.y,bw+.6,BAND.h)});
+if(sel){ctx.fillStyle='#73a89a';W.forEach((r,i)=>{if(r.cluster===sel)ctx.fillRect(L+i*bw,BAND.y+BAND.h+3,bw+.6,3)})}
+if(selWin!==null){ctx.strokeStyle='#251f21';ctx.setLineDash([3,3]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px(selWin),PAN[0].y);ctx.lineTo(px(selWin),BAND.y+BAND.h);ctx.stroke();ctx.setLineDash([])}
+ctx.fillStyle='#8d8789';ctx.textAlign='right';ctx.fillText('Pattern',L-8,BAND.y+12);
+ctx.textAlign='left';ctx.fillText(W[0].start.replace('T',' ').slice(0,16),L,H-6);ctx.textAlign='right';ctx.fillText(W[n-1].start.replace('T',' ').slice(0,16),w-Rm,H-6)}
+function review(){const el=$('rev');let h='';
+const foot='<div class="fine">'+(flash?'<div class="status'+(flashOk?' ok':'')+'" style="margin-bottom:8px">'+esc(flash)+'</div>':'')+'Names and notes are kept in this browser only, for this recording and model. <div style="margin-top:6px"><button class="link" id="ex">Export</button><button class="link" id="im">Import</button><input type="file" id="imf" accept="application/json" hidden></div></div>';
+if(selWin===null){el.innerHTML='<h2>Pattern review</h2><p class="hint">Select a window on the chart to see its values and name its pattern. Names are your notes. They do not change the model.</p>'+foot;return}
+const w=W[selWin],k=+$('ch').value,when=esc(w.start.replace('T',' ').slice(0,16));
+if(w.n_samples===0){el.innerHTML='<h2>'+when+'</h2><p class="hint">No data in this window. The recording has a gap here.</p>'+foot;return}
+const kv='<dl class="kv"><dt>'+esc(M.channels[k])+' raw mean</dt><dd>'+w.mm[k].toFixed(4)+' mm</dd><dt>Change</dt><dd>'+w.um[k].toFixed(1)+' µm</dd><dt>PT100</dt><dd>'+w.temp_C.toFixed(1)+' °C</dd><dt>Samples</dt><dd>'+w.n_samples+'</dd></dl>';
+if(!w.cluster){el.innerHTML='<h2>'+when+'</h2><p class="hint">Not assigned to a pattern (ramp, temperature spread or too few samples), so there is nothing to name.</p>'+kv+foot;return}
+const c=w.cluster,cnt=W.filter(x=>x.cluster===c).length,r=R_[c]||{};
+el.innerHTML='<h2><i style="background:'+COL[c-1]+'"></i>Pattern '+c+'</h2><p class="hint">'+when+' · '+cnt+' windows in this pattern, shaded on the chart.</p>'+kv+
+'<label for="rn">Name</label><input type="text" id="rn" maxlength="80" placeholder="e.g. first warm hold" value="'+esc(r.name||'')+'"><label for="rt">Note</label><textarea id="rt" maxlength="1000" placeholder="What you found when you looked at it">'+esc(r.note||'')+'</textarea>'+
+'<div class="actions"><button id="rs">Save</button><button class="ghost" id="rc">Clear</button><span class="status">'+(r.saved?'Saved '+esc(r.saved):'')+'</span></div>'+foot;
+$('rs').onclick=()=>{const n=$('rn').value.trim(),t=$('rt').value.trim();if(!n&&!t){say('Nothing to save.');review();return}R_[c]={name:n,note:t,saved:new Date().toISOString().slice(0,16).replace('T',' ')};persist();say(storeOk?'Saved in this browser.':'Could not save: browser storage is unavailable. Use Export.',storeOk);draw()};
+$('rc').onclick=()=>{delete R_[c];persist();say('Cleared.',true);draw()}}
+document.addEventListener('click',e=>{const id=e.target.id;
+if(id==='ex'){const b=new Blob([JSON.stringify({identity:KEY,patterns:R_},null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='pattern-names.json';a.click()}
+if(id==='im')$('imf').click()});
+document.addEventListener('change',e=>{if(e.target.id!=='imf')return;const f=e.target.files[0];if(!f)return;f.text().then(t=>{let d;try{d=JSON.parse(t)}catch(x){say('Import failed: not a JSON file.');review();return}
+if(d.identity!==KEY){say('Import refused: these names belong to a different recording or model.');review();return}
+R_=d.patterns||{};persist();say('Imported.',true);draw()})});
+const idx=e=>{const r=cv.getBoundingClientRect();return Math.floor((e.clientX-r.left-L)/G.bw)};
+cv.addEventListener('click',e=>{const i=idx(e);if(i<0||i>=G.n)return;selWin=i;sel=W[i].cluster||null;flash='';draw()});
+cv.addEventListener('mousemove',e=>{const i=idx(e),t=$('tip');if(i<0||i>=G.n){t.style.display='none';return}const w=W[i],k=+$('ch').value;
+t.style.display='block';t.style.left=e.clientX+14+'px';t.style.top=e.clientY+14+'px';
+t.textContent=w.start.replace('T',' ').slice(0,16)+'\n'+(w.n_samples===0?'No data (gap)':M.channels[k]+' '+w.mm[k].toFixed(4)+' mm ('+w.um[k].toFixed(1)+' µm)\nPT100 '+w.temp_C.toFixed(1)+' °C\n'+(w.cluster?pname(w.cluster):'Not assigned'))});
 cv.addEventListener('mouseleave',()=>$('tip').style.display='none');
 $('ch').onchange=draw;addEventListener('resize',draw);draw();
 </script></body></html>
