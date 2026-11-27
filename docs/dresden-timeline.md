@@ -1,0 +1,11 @@
+# Dresden timeline viewer
+
+The page itself keeps the dataset out of the main view (title "Sensor timeline", one subtitle line, and an "About this view" section with the source link, CC BY 4.0 attribution, file hashes and model settings). Shows one TU Dresden recording (Zenodo 7178305, CC BY 4.0, Baumer OM20 sensors, not Micro-Epsilon) as distance change and PT100 temperature on one time axis, with the exploratory cluster of each 5 minute window as a coloured band.
+
+Run: `python src/dresden_timeline.py <data_dir> [--test 02] --out-dir results/timeline`, then open `results/timeline/timeline.html`. The CSV files are not in the repository (see `dresden-experiment.md`).
+
+- Clusters: KMeans with k = 7, fitted on recording 00 as in `dresden-experiment.md`, then applied to the shown recording. Cluster numbers are display order by mean training temperature. They are not state labels, and not normal or abnormal. The viewer calls clusters "Pattern 1" to "Pattern 7" and lists the typical temperature and distance change of the windows in each pattern; these are descriptions of the shown data, not names or limits. Grey windows (ramps, temperature spread, fewer than 270 of 300 samples, no data) get no cluster. Grey is "excluded", not "unknown".
+- Distance panel: window mean minus the median of the first 30 minutes of the same file, in micrometre. The tooltip also gives the raw window mean in mm. Default channel LTS1, the others are in the selector.
+- Windows are grouped by timestamp (`floor(seconds / 300)`). The experiment in `dresden_clustering.py` groups by row count (`rows // 300`). Recording 02 has 3 gaps of about 31 s (30 rows missing), so after the first gap the window boundaries here differ slightly from that experiment, and this view is not a replay of its tables. Recording 00 is regular, so the two agree there. A gap longer than a window shows as empty windows.
+- The page shows the SHA-256 of the shown file (full hashes of both files are in `timeline.json`) and says whether the clusters were fitted on the shown file (in-sample) or on another one.
+- Attribution (CC BY 4.0) is shown in the About section and stored in `timeline.json`: Bartels, J.-H. (2022), Institute of Concrete Structures, TU Dresden, https://doi.org/10.5281/zenodo.7178305, with a note that the shown values are computed from the data.

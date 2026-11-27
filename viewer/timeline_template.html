@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Dresden timeline</title>
+<style>
+body{font:14px system-ui,sans-serif;margin:16px;color:#222;max-width:1100px}
+.banner{background:#fff4d6;border:1px solid #e0b84a;padding:8px 12px;border-radius:6px;margin-bottom:10px}
+.banner b{display:block;margin-bottom:2px}
+small{color:#555} canvas{width:100%;display:block;border:1px solid #ddd;margin-top:6px}
+#tip{position:fixed;background:#222;color:#fff;padding:4px 8px;border-radius:4px;font-size:12px;pointer-events:none;display:none;white-space:pre}
+.sw{display:inline-block;width:11px;height:11px;margin:0 3px 0 10px;vertical-align:-1px}
+table{border-collapse:collapse;margin:10px 0;font-size:12px}td,th{border-bottom:1px solid #eee;padding:3px 10px;text-align:right}th:first-child,td:first-child{text-align:left}details{margin-top:8px;font-size:12px;color:#444}summary{cursor:pointer}</style></head><body>
+<h2>Sensor timeline</h2>
+<p id="sub"><small></small></p>
+<label>Distance channel <select id="ch"></select></label>
+<span id="count"></span>
+<canvas id="c" height="460"></canvas>
+<div id="legend"></div>
+<table id="pat"></table>
+<details><summary>About this view</summary><div id="about"></div></details><div id="tip"></div>
+<script id="data" type="application/json">__TIMELINE_DATA__</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent),M=D.meta,W=D.windows;
+const COL=['#4e79a7','#59a14f','#edc949','#f28e2b','#e15759','#b07aa1','#76b7b2'];
+const $=id=>document.getElementById(id);
+$('sub').firstChild.textContent=(M.in_sample?'Patterns were fitted on this same recording. ':'Patterns were fitted on a different recording and only applied here, so a match is not expected to be exact. ')+'Exploratory, patterns are numbered groups, not diagnoses.';
+$('about').innerHTML='<p>Recording: '+M.shown_file+' (SHA-256 '+M.shown_sha256+'). Patterns fitted on '+M.train_file+' (SHA-256 '+M.train_sha256+').</p><p>Data: '+M.attribution+' Licence: <a href="'+M.license_url+'">'+M.license+'</a>. Record: <a href="'+M.source+'">'+M.source+'</a>. Sensors: '+M.sensors+'.</p><p>'+M.feature+'. '+M.cluster_note.replace(/cluster/gi,m=>m[0]=='C'?'Pattern':'pattern')+' '+M.unclustered_note+' '+M.model+'.</p>';
+M.channels.forEach((c,i)=>{const o=document.createElement('option');o.value=i;o.textContent=c+(i==0?' (default)':'');$('ch').appendChild(o)});
+$('count').textContent='  '+W.filter(w=>w.stable).length+' of '+W.length+' windows assigned to a pattern';
+$('legend').innerHTML=COL.map((c,i)=>'<span class="sw" style="background:'+c+'"></span>Pattern '+(i+1)).join('')+'<span class="sw" style="background:#ccc"></span>not assigned';
+const cv=$('c'),ctx=cv.getContext('2d');let geom;
+function q(a,p){a=a.slice().sort((x,y)=>x-y);return a[Math.min(a.length-1,Math.floor(p*(a.length-1)+.5))]}
+function table(){const k=+$('ch').value;let h='<tr><th>Pattern</th><th>windows</th><th>PT100 C, median (10th to 90th pct)</th><th>'+M.channels[k]+' change um, median (10th to 90th pct)</th></tr>';
+for(let c=1;c<=7;c++){const ws=W.filter(w=>w.cluster===c);if(!ws.length)continue;const t=ws.map(w=>w.temp_C),d=ws.map(w=>w.um[k]);const f=(a,n)=>q(a,.5).toFixed(n)+' ('+q(a,.1).toFixed(n)+' to '+q(a,.9).toFixed(n)+')';
+h+='<tr><td><span class="sw" style="background:'+COL[c-1]+';margin:0 6px 0 0"></span>Pattern '+c+'</td><td>'+ws.length+'</td><td>'+f(t,1)+'</td><td>'+f(d,1)+'</td></tr>'}
+$('pat').innerHTML=h+'<caption style="caption-side:bottom;text-align:left;color:#555;padding-top:4px">Ranges describe the windows in this recording that fell into each pattern. They are not names or limits.</caption>'}
+function draw(){table();const dpr=devicePixelRatio||1,w=cv.clientWidth,h=460;cv.width=w*dpr;cv.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+const k=+$('ch').value,L=62,R=10,n=W.length,px=i=>L+(w-L-R)*(i+.5)/n,bw=(w-L-R)/n;
+const panels=[{y:10,h:170,key:w=>w.um[k],lab:'distance change (um)',ch:true},{y:205,h:120,key:w=>w.temp_C,lab:'PT100 (C)'}];
+geom={L,R,n,bw,px,w};
+panels.forEach(p=>{const v=W.map(p.key).filter(x=>x!==null),lo=Math.min(...v),hi=Math.max(...v),pad=(hi-lo)*.05||1,a=lo-pad,b=hi+pad,py=x=>p.y+p.h-(x-a)/(b-a)*p.h;
+ctx.strokeStyle='#ccc';ctx.strokeRect(L,p.y,w-L-R,p.h);ctx.fillStyle='#444';ctx.font='11px system-ui';ctx.textAlign='right';
+for(let t=0;t<=4;t++){const val=a+(b-a)*t/4;ctx.fillText(val.toFixed(Math.abs(b-a)>20?0:1),L-4,py(val)+4);ctx.strokeStyle='#eee';ctx.beginPath();ctx.moveTo(L,py(val));ctx.lineTo(w-R,py(val));ctx.stroke()}
+ctx.save();ctx.translate(12,p.y+p.h/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.fillText(p.lab,0,0);ctx.restore();
+ctx.strokeStyle='#222';ctx.lineWidth=1.3;ctx.beginPath();let pen=false;W.forEach((r,i)=>{const val=p.key(r);if(val===null){pen=false;return}const X=px(i),Y=py(val);pen?ctx.lineTo(X,Y):ctx.moveTo(X,Y);pen=true});ctx.stroke();ctx.lineWidth=1});
+W.forEach((r,i)=>{ctx.fillStyle=r.cluster?COL[(r.cluster-1)%7]:'#ccc';ctx.fillRect(L+i*bw,350,bw+.5,34)});
+ctx.fillStyle='#444';ctx.textAlign='right';ctx.fillText('pattern',L-4,371);
+ctx.textAlign='left';ctx.fillText(W[0].start.replace('T',' '),L,410);ctx.textAlign='right';ctx.fillText(W[n-1].start.replace('T',' '),w-R,410);ctx.textAlign='center';ctx.fillText('time (one cell = '+M.window_s/60+' min window)',w/2,430)}
+cv.addEventListener('mousemove',e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,i=Math.floor((x-geom.L)/geom.bw),t=$('tip');if(i<0||i>=geom.n){t.style.display='none';return}
+const w=W[i],k=+$('ch').value;if(w.n_samples===0){t.style.display='block';t.style.left=e.clientX+12+'px';t.style.top=e.clientY+12+'px';t.textContent=w.start.replace('T',' ')+'\nno data in this window (gap in the recording)';return}t.style.display='block';t.style.left=e.clientX+12+'px';t.style.top=e.clientY+12+'px';
+t.textContent=w.start.replace('T',' ')+'\n'+M.channels[k]+' raw mean '+w.mm[k].toFixed(4)+' mm\nchange '+w.um[k].toFixed(1)+' um\nPT100 '+w.temp_C.toFixed(1)+' C\n'+(w.cluster?'Pattern '+w.cluster:'not assigned')+' ('+w.n_samples+' samples)'});
+cv.addEventListener('mouseleave',()=>$('tip').style.display='none');
+$('ch').onchange=draw;addEventListener('resize',draw);draw();
+</script></body></html>
