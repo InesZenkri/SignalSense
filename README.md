@@ -50,3 +50,4 @@ They cover the request bytes, the manual's example reply, checksum errors, wrong
 - `src/msc7401.py`: request and reply handling.
 - `src/read_measurements.py`: command line reader.
 - `tests/test_msc7401.py`: unit tests.
+- `src/dresden_clustering.py`, `tests/test_dresden_clustering.py`, `docs/dresden-experiment.md`: held-out clustering check on public TU Dresden temperature recordings (Baumer sensors, not Micro-Epsilon). Exploratory, see the document for limits.
