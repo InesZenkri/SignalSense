@@ -110,6 +110,14 @@ class TimelineTest(unittest.TestCase):
             with self.assertRaises(ValueError, msg=name):
                 tl.read_recording(bad)
 
+    def test_page_offers_both_views(self):
+        out = os.path.join(self.d, "out_views")
+        tl.write(self.d, out)
+        with open(os.path.join(out, "timeline.html")) as f:
+            html = f.read()
+        self.assertIn('<option value="tech">Technician</option>', html)
+        self.assertIn('<option value="mgr">Area manager</option>', html)
+
     def test_in_sample_flag(self):
         self.assertTrue(tl.build(self.d, test="00")["meta"]["in_sample"])
 

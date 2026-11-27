@@ -8,7 +8,7 @@ body{margin:0;background:#fff;color:var(--ink);font:14px/22px -apple-system,"Hel
 header{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:24px}
 h1{font:400 30px/36px Georgia,"Times New Roman",serif;letter-spacing:-.025em;margin:0}
 .sub{color:var(--ink2);margin:4px 0 0;max-width:640px}
-.ch{display:flex;align-items:center;gap:10px;color:var(--ink2);font-size:13px;white-space:nowrap}
+.ctl{display:flex;gap:24px;align-items:center}.ch,.rl{display:flex;align-items:center;gap:10px;color:var(--ink2);font-size:13px;white-space:nowrap}
 select{appearance:none;font:inherit;color:var(--ink);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23585254' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center;border:1px solid #d9d6d7;border-radius:4px;padding:7px 32px 7px 12px;cursor:pointer}
 select:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;align-items:start}
@@ -44,14 +44,15 @@ details{margin-top:32px;color:var(--ink2);font-size:12px;line-height:19px}summar
 details p{margin:8px 0;max-width:900px;word-break:break-word}a{color:var(--ink)}
 #tip{position:fixed;background:var(--ink);color:#fff;padding:6px 10px;border-radius:4px;font-size:12px;line-height:18px;pointer-events:none;display:none;white-space:pre;z-index:5}
 @media(max-width:960px){.page{padding:20px 16px 40px}header{flex-direction:column;align-items:flex-start}.grid{grid-template-columns:1fr}aside{position:static}.row{grid-template-columns:1fr 1fr;row-gap:2px}.row.h{display:none}.row>:nth-child(2){text-align:right}.row>:nth-child(3)::before{content:'PT100 °C  ';color:var(--ink3)}.row>:nth-child(4)::before{content:'Change µm  ';color:var(--ink3)}}
+.mgr #chl,.mgr aside{display:none}.mgr .grid{grid-template-columns:1fr}.mgr canvas{cursor:default}.row.m{grid-template-columns:minmax(170px,1.4fr) 2fr 56px 70px}.bar{height:8px;border-radius:4px;background:var(--sand);overflow:hidden}.bar i{display:block;height:100%}.rnote{display:block;color:var(--ink3);font-size:12px;font-weight:400;line-height:18px;white-space:normal}
 </style></head><body><div class="page">
 <header><div><h1>Sensor timeline</h1><p class="sub" id="sub"></p></div>
-<label class="ch" style="margin:0">Distance channel <select id="ch"></select></label></header>
+<div class="ctl"><label class="rl" style="margin:0">View <select id="role"><option value="tech">Technician</option><option value="mgr">Area manager</option></select></label><label class="ch" id="chl" style="margin:0">Distance channel <select id="ch"></select></label></div></header>
 <div class="grid"><main>
 <div class="card chart"><canvas id="c"></canvas><div class="legend" id="legend"></div></div>
 <h3 class="sec">Patterns in this recording</h3>
 <div class="rows" id="pat"></div>
-<p class="note">Ranges are the median and 10th to 90th percentile of the windows in each pattern. They describe the data, they are not names or limits.</p>
+<p class="note" id="pnote">Ranges are the median and 10th to 90th percentile of the windows in each pattern. They describe the data, they are not names or limits.</p>
 <details><summary>About this view</summary><div id="about"></div></details>
 </main><aside class="card" id="rev"></aside></div>
 <div id="tip"></div></div>
@@ -62,7 +63,7 @@ const COL=['#5b7fa6','#6aa384','#d6b656','#d98e4a','#c96b6b','#9a7fb0','#5fa8a8'
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='pattern-review:'+M.shown_sha256+':'+M.train_sha256+':'+M.model_id;
-let R_={},sel=null,selWin=null,storeOk=true,flash='',flashOk=false;
+let mode=location.hash==='#area-manager'?'mgr':'tech';let R_={},sel=null,selWin=null,storeOk=true,flash='',flashOk=false;
 try{R_=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){storeOk=false}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(R_));storeOk=true}catch(e){storeOk=false}}
 const pname=c=>'Pattern '+c+(R_[c]&&R_[c].name?': '+R_[c].name:'');
@@ -73,26 +74,29 @@ $('about').innerHTML='<p><b>Data.</b> '+esc(M.attribution)+' Licence: <a href="'
 function q(a,p){a=a.slice().sort((x,y)=>x-y);return a[Math.min(a.length-1,Math.floor(p*(a.length-1)+.5))]}
 const rng=(a,n)=>q(a,.5).toFixed(n)+' ('+q(a,.1).toFixed(n)+' to '+q(a,.9).toFixed(n)+')';
 function legend(){$('legend').innerHTML=COL.map((c,i)=>{const n=i+1;return W.some(w=>w.cluster===n)?'<span><i style="background:'+c+'"></i>'+esc(pname(n))+'</span>':''}).join('')+'<span><i style="background:#d9d6d7"></i>not assigned</span>'}
-function table(){const k=+$('ch').value;let h='<div class="row h"><span>Pattern</span><span>Windows</span><span>PT100, °C</span><span>'+esc(M.channels[k])+' change, µm</span></div>';
+function mtable(){const n=W.length;let h='<div class="row m h"><span>Pattern</span><span>Share of recording</span><span>Share</span><span>Windows</span></div>';const row=(nm,col,c,note)=>{const pc=c/n*100;return '<div class="row m"><span class="n" style="align-items:flex-start"><i style="background:'+col+';margin-top:5px"></i><span style="white-space:normal">'+esc(nm)+(note?'<span class="rnote">'+esc(note)+'</span>':'')+'</span></span><span class="bar"><i style="width:'+pc.toFixed(1)+'%;background:'+col+'"></i></span><span class="num">'+pc.toFixed(0)+'%</span><span class="num">'+c+'</span></div>'};
+for(let c=1;c<=7;c++){const m=W.filter(w=>w.cluster===c).length;if(m)h+=row(pname(c),COL[c-1],m,(R_[c]||{}).note||'')}
+const u=W.filter(w=>!w.cluster).length;if(u)h+=row('Not assigned','#d9d6d7',u,'');$('pat').innerHTML=h}
+function table(){if(mode==='mgr')return mtable();const k=+$('ch').value;let h='<div class="row h"><span>Pattern</span><span>Windows</span><span>PT100, °C</span><span>'+esc(M.channels[k])+' change, µm</span></div>';
 for(let c=1;c<=7;c++){const ws=W.filter(w=>w.cluster===c);if(!ws.length)continue;h+='<div class="row"><span class="n"><i style="background:'+COL[c-1]+'"></i><span>'+esc(pname(c))+'</span></span><span class="num">'+ws.length+'</span><span class="num">'+rng(ws.map(w=>w.temp_C),1)+'</span><span class="num">'+rng(ws.map(w=>w.um[k]),1)+'</span></div>'}
 $('pat').innerHTML=h}
 const cv=$('c'),ctx=cv.getContext('2d');let G;
-const PAN=[{y:24,h:180},{y:244,h:100}],BAND={y:366,h:16},H=420,L=58,Rm=8;
-function draw(){legend();table();review();
+const PAN=[{y:24,h:180},{y:244,h:100}],BAND0={y:366,h:16},BANDM={y:12,h:44},L=58,Rm=8;let H=420,BAND=BAND0;
+function draw(){const mg=mode==='mgr';$('pnote').textContent=mg?'Share is the part of all windows in this recording. Names and notes were saved in this browser by whoever reviewed the patterns.':'Ranges are the median and 10th to 90th percentile of the windows in each pattern. They describe the data, they are not names or limits.';H=mg?92:420;BAND=mg?BANDM:BAND0;document.body.className=mg?'mgr':'';$('role').value=mode;legend();table();review();
 const dpr=devicePixelRatio||1,w=cv.clientWidth;cv.width=w*dpr;cv.height=H*dpr;cv.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,H);
 const k=+$('ch').value,n=W.length,bw=(w-L-Rm)/n,px=i=>L+bw*(i+.5);G={w,n,bw};
 const P=[{...PAN[0],key:x=>x.um[k],lab:'Distance change, µm'},{...PAN[1],key:x=>x.temp_C,lab:'PT100, °C'}];
 ctx.font='11px -apple-system,Helvetica,Arial,sans-serif';
-if(sel){ctx.fillStyle='rgba(115,168,154,.16)';W.forEach((r,i)=>{if(r.cluster===sel)ctx.fillRect(L+i*bw,PAN[0].y,bw+.6,PAN[1].y+PAN[1].h-PAN[0].y)})}
-P.forEach(p=>{const v=W.map(p.key).filter(x=>x!==null),lo=Math.min(...v),hi=Math.max(...v),pad=(hi-lo)*.06||1,a=lo-pad,b=hi+pad,py=x=>p.y+p.h-(x-a)/(b-a)*p.h;
+if(!mg&&sel){ctx.fillStyle='rgba(115,168,154,.16)';W.forEach((r,i)=>{if(r.cluster===sel)ctx.fillRect(L+i*bw,PAN[0].y,bw+.6,PAN[1].y+PAN[1].h-PAN[0].y)})}
+if(!mg)P.forEach(p=>{const v=W.map(p.key).filter(x=>x!==null),lo=Math.min(...v),hi=Math.max(...v),pad=(hi-lo)*.06||1,a=lo-pad,b=hi+pad,py=x=>p.y+p.h-(x-a)/(b-a)*p.h;
 ctx.textAlign='right';ctx.fillStyle='#8d8789';ctx.strokeStyle='#eae9ea';ctx.lineWidth=1;
 for(let t=0;t<=3;t++){const val=a+(b-a)*t/3,y=Math.round(py(val))+.5;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-Rm,y);ctx.stroke();ctx.fillText(val.toFixed(Math.abs(b-a)>12?0:1),L-8,y+4)}
 ctx.textAlign='left';ctx.fillStyle='#585254';ctx.fillText(p.lab,L,p.y-9);
 ctx.strokeStyle='#251f21';ctx.lineWidth=1.4;ctx.lineJoin='round';ctx.beginPath();let pen=false;W.forEach((r,i)=>{const val=p.key(r);if(val===null){pen=false;return}const X=px(i),Y=py(val);pen?ctx.lineTo(X,Y):ctx.moveTo(X,Y);pen=true});ctx.stroke()});
 W.forEach((r,i)=>{ctx.fillStyle=r.cluster?COL[(r.cluster-1)%7]:'#e4e2e3';ctx.fillRect(L+i*bw,BAND.y,bw+.6,BAND.h)});
-if(sel){ctx.fillStyle='#73a89a';W.forEach((r,i)=>{if(r.cluster===sel)ctx.fillRect(L+i*bw,BAND.y+BAND.h+3,bw+.6,3)})}
-if(selWin!==null){ctx.strokeStyle='#251f21';ctx.setLineDash([3,3]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px(selWin),PAN[0].y);ctx.lineTo(px(selWin),BAND.y+BAND.h);ctx.stroke();ctx.setLineDash([])}
-ctx.fillStyle='#8d8789';ctx.textAlign='right';ctx.fillText('Pattern',L-8,BAND.y+12);
+if(!mg&&sel){ctx.fillStyle='#73a89a';W.forEach((r,i)=>{if(r.cluster===sel)ctx.fillRect(L+i*bw,BAND.y+BAND.h+3,bw+.6,3)})}
+if(!mg&&selWin!==null){ctx.strokeStyle='#251f21';ctx.setLineDash([3,3]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px(selWin),PAN[0].y);ctx.lineTo(px(selWin),BAND.y+BAND.h);ctx.stroke();ctx.setLineDash([])}
+ctx.fillStyle='#8d8789';ctx.textAlign='right';ctx.fillText('Pattern',L-8,BAND.y+BAND.h/2+4);
 ctx.textAlign='left';ctx.fillText(W[0].start.replace('T',' ').slice(0,16),L,H-6);ctx.textAlign='right';ctx.fillText(W[n-1].start.replace('T',' ').slice(0,16),w-Rm,H-6)}
 function review(){const el=$('rev');let h='';
 const foot='<div class="fine">'+(flash?'<div class="status'+(flashOk?' ok':'')+'" style="margin-bottom:8px">'+esc(flash)+'</div>':'')+'Names and notes are kept in this browser only, for this recording and model. <div style="margin-top:6px"><button class="link" id="ex">Export</button><button class="link" id="im">Import</button><input type="file" id="imf" accept="application/json" hidden></div></div>';
@@ -114,10 +118,10 @@ document.addEventListener('change',e=>{if(e.target.id!=='imf')return;const f=e.t
 if(d.identity!==KEY){say('Import refused: these names belong to a different recording or model.');review();return}
 R_=d.patterns||{};persist();say('Imported.',true);draw()})});
 const idx=e=>{const r=cv.getBoundingClientRect();return Math.floor((e.clientX-r.left-L)/G.bw)};
-cv.addEventListener('click',e=>{const i=idx(e);if(i<0||i>=G.n)return;selWin=i;sel=W[i].cluster||null;flash='';draw()});
+cv.addEventListener('click',e=>{if(mode==='mgr')return;const i=idx(e);if(i<0||i>=G.n)return;selWin=i;sel=W[i].cluster||null;flash='';draw()});
 cv.addEventListener('mousemove',e=>{const i=idx(e),t=$('tip');if(i<0||i>=G.n){t.style.display='none';return}const w=W[i],k=+$('ch').value;
 t.style.display='block';t.style.left=e.clientX+14+'px';t.style.top=e.clientY+14+'px';
-t.textContent=w.start.replace('T',' ').slice(0,16)+'\n'+(w.n_samples===0?'No data (gap)':M.channels[k]+' '+w.mm[k].toFixed(4)+' mm ('+w.um[k].toFixed(1)+' µm)\nPT100 '+w.temp_C.toFixed(1)+' °C\n'+(w.cluster?pname(w.cluster):'Not assigned'))});
+t.textContent=mode==='mgr'?w.start.replace('T',' ').slice(0,16)+'\n'+(w.n_samples===0?'No data (gap)':w.cluster?pname(w.cluster):'Not assigned'):w.start.replace('T',' ').slice(0,16)+'\n'+(w.n_samples===0?'No data (gap)':M.channels[k]+' '+w.mm[k].toFixed(4)+' mm ('+w.um[k].toFixed(1)+' µm)\nPT100 '+w.temp_C.toFixed(1)+' °C\n'+(w.cluster?pname(w.cluster):'Not assigned'))});
 cv.addEventListener('mouseleave',()=>$('tip').style.display='none');
-$('ch').onchange=draw;addEventListener('resize',draw);draw();
+$('role').onchange=()=>{mode=$('role').value;selWin=null;sel=null;flash='';history.replaceState(null,'',mode==='mgr'?'#area-manager':location.pathname+location.search);draw()};$('ch').onchange=draw;addEventListener('resize',draw);draw();
 </script></body></html>
