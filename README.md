@@ -8,6 +8,18 @@ Status: early setup. Reading measurements works in tests only. It has not been r
 
 Demo case: induSENSOR controller MSC7401, an inductive DTA sensor (the case contents list says DTA-3G8; check the label), power supply PS2401 and the IF7001 USB/RS485 converter.
 
+## Physical setup (from the case booklet, section 3.2)
+
+1. Take the upper inlay out of the case and put it next to the case.
+2. Take the micrometer screw and the sensor out of the inlay. The controller can stay in the inlay.
+3. Mount the sensor on the holder bracket of the micrometer screw. The slot in the holder on the sensor must point straight up. Connect the PC by USB and connect the power supply.
+
+The micrometer screw is the target. It travels 25 mm, so fix the sensor so the screw has enough free space in both directions. That is the travel of the screw, not the measuring range of the sensor. Use the micrometer screw as the measured object and read values in a tool, or connect the analog output to a multimeter.
+
+Micrometer buttons: "ON/OFF...SET": short press = on/off, long press = zero. "ABS...in/mm": short press = absolute/relative, long press = switch inch/mm.
+
+Install the IF7001 driver with administrator rights before connecting. The booklet opens Micro-Epsilon sensorTOOL for the first PC connection (installed beforehand, also on the supplied USB stick or the website).
+
 ## Read measurements
 
 `src/read_measurements.py` polls the controller over RS485 and writes a CSV. It sends only the documented "Get Measuring Value" request and never changes controller settings. The protocol is described in the MSC7xxx operating instructions, appendix A4: https://www.micro-epsilon.com/fileadmin/download/manuals/man--induSENSOR-MSC7xxx--en.pdf
