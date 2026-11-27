@@ -27,12 +27,20 @@ def sha256(path):
     return h.hexdigest()
 
 
+SCHEMAS = [["Date", "PT100"] + [f"{prefix}{i}" for i in range(1, 7)] for prefix in ("LTS", "LDS")]
+
+
 def read_recording(path):
-    """Tab separated, decimal comma. Returns DataFrame with seconds since start, PT100, LTS1..6 (mm)."""
+    """Tab separated, decimal comma. Returns DataFrame with seconds since start, PT100, six channels (mm).
+
+    The header must be exactly Date, PT100, then LTS1..LTS6 (most files) or LDS1..LDS6 (recording 03), in
+    that order. Anything else is refused instead of guessing which column is which sensor."""
     df = pd.read_csv(path, sep="\t", decimal=",")
-    ch = [c for c in df.columns if c.startswith("L")]
-    if len(ch) != 6:
-        raise ValueError(f"expected 6 distance channels, found {ch}")
+    cols = [str(c).strip() for c in df.columns]
+    if cols not in SCHEMAS:
+        raise ValueError(f"unexpected columns {cols}; expected Date, PT100 and LTS1..6 or LDS1..6 in that order")
+    df.columns = cols
+    ch = cols[2:]
     t = pd.to_datetime(df["Date"], format="%d.%m.%Y %H:%M:%S.%f")
     if not t.is_monotonic_increasing:
         raise ValueError("timestamps are not increasing")
@@ -57,8 +65,8 @@ def windows(df, ch, levels, window=WINDOW_S, reference=REFERENCE_S, tol=HOLD_TOL
     out = pd.DataFrame({
         "w": n.index.to_numpy(), "start": g.time.first().dt.strftime("%Y-%m-%dT%H:%M:%S").to_numpy(),
         "n_samples": n.to_numpy(), "temp": temp.to_numpy(), "level": lv, "stable": stable,
-    }).join(pd.DataFrame(mean.to_numpy(), columns=[f"mm_{c}" for c in ch])).join(
-        pd.DataFrame((mean.to_numpy() - base) * 1000.0, columns=[f"um_{c}" for c in ch]))
+    }).join(pd.DataFrame(mean.to_numpy(), columns=[f"mm_{i}" for i in range(len(ch))])).join(
+        pd.DataFrame((mean.to_numpy() - base) * 1000.0, columns=[f"um_{i}" for i in range(len(ch))]))
     # a gap longer than a window leaves empty windows: keep them as rows with no data, never skip them
     full = pd.DataFrame({"w": np.arange(int(out.w.min()), int(out.w.max()) + 1)})
     out = full.merge(out, on="w", how="left")
@@ -72,7 +80,7 @@ def build(data_dir, test="02", train="00"):
     paths = {k: os.path.join(data_dir, FILENAMES[k]) for k in {train, test}}
     tr, ch = read_recording(paths[train])
     wt = windows(tr, ch, LEVELS_C[train])
-    um = [f"um_{c}" for c in ch]
+    um = [f"um_{i}" for i in range(len(ch))]
     xtr, ytr = wt.loc[wt.stable, um].to_numpy(), wt.loc[wt.stable, "level"].to_numpy()
     model = fit_frozen(xtr, ytr)
     # display order only: cluster 1 is the one whose training windows had the lowest mean temperature
@@ -89,8 +97,8 @@ def build(data_dir, test="02", train="00"):
     rows = []
     for i, r in w.iterrows():
         rows.append({"start": r.start, "n_samples": int(r.n_samples), "temp_C": None if pd.isna(r.temp) else round(float(r.temp), 3), "stable": bool(r.stable),
-                     "cluster": cluster[i], "mm": [None if pd.isna(r[f"mm_{c}"]) else round(float(r[f"mm_{c}"]), 5) for c in ch2],
-                     "um": [None if pd.isna(r[f"um_{c}"]) else round(float(r[f"um_{c}"]), 2) for c in ch2]})
+                     "cluster": cluster[i], "mm": [None if pd.isna(r[f"mm_{i}"]) else round(float(r[f"mm_{i}"]), 5) for i in range(len(ch2))],
+                     "um": [None if pd.isna(r[f"um_{i}"]) else round(float(r[f"um_{i}"]), 2) for i in range(len(ch2))]})
     return {
         "meta": {
             "title": f"TU Dresden recording {test}, clusters fitted on recording {train}",

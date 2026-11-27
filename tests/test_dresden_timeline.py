@@ -81,6 +81,35 @@ class TimelineTest(unittest.TestCase):
         with open(os.path.join(out, "timeline.json")) as f:
             self.assertEqual(json.load(f)["meta"]["shown_file"], dc.FILENAMES["02"])
 
+    def test_channel_names_taken_by_position(self):
+        path = os.path.join(self.d, dc.FILENAMES["03"])
+        write_csv(path, dc.LEVELS_C["03"], seed=2)
+        with open(path) as f:
+            txt = f.read().replace("LTS", "LDS")
+        with open(path, "w") as f:
+            f.write(txt)
+        data = tl.build(self.d, test="03")
+        self.assertEqual(data["meta"]["channels"][0], "LDS1")
+        self.assertTrue(any(r["stable"] for r in data["windows"]))
+
+    def test_unexpected_columns_are_refused(self):
+        src = os.path.join(self.d, dc.FILENAMES["02"])
+        with open(src) as f:
+            lines = f.read().split("\n")
+        header = lines[0].split("\t")
+        cases = {
+            "reordered": [header[0], header[1]] + header[3:4] + header[2:3] + header[4:],
+            "renamed": header[:7] + ["XYZ6"],
+            "mixed": header[:7] + ["LDS6"],
+            "missing": header[:7],
+        }
+        for name, h in cases.items():
+            bad = os.path.join(self.d, f"bad_{name}.csv")
+            with open(bad, "w") as f:
+                f.write("\t".join(h) + "\n" + "\n".join(lines[1:50]))
+            with self.assertRaises(ValueError, msg=name):
+                tl.read_recording(bad)
+
     def test_in_sample_flag(self):
         self.assertTrue(tl.build(self.d, test="00")["meta"]["in_sample"])
 
