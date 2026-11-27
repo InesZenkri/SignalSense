@@ -10,6 +10,10 @@ Run: `python src/dresden_timeline.py <data_dir> [--test 02] --out-dir results/ti
 - The page shows the SHA-256 of the shown file (full hashes of both files are in `timeline.json`) and says whether the clusters were fitted on the shown file (in-sample) or on another one.
 - Attribution (CC BY 4.0) is shown in the About section and stored in `timeline.json`: Bartels, J.-H. (2022), Institute of Concrete Structures, TU Dresden, https://doi.org/10.5281/zenodo.7178305, with a note that the shown values are computed from the data.
 
+## Views
+
+The View menu switches between two presentations of the same data. Technician (default) is the chart with sensor values and the pattern review panel. Area manager shows only the pattern timeline and, for each pattern, its share of the recording and any saved note, read-only. It is a presentation choice, not a login: nothing is restricted, and the choice is kept in the page address (`#area-manager`).
+
 ## Pattern review
 
 Click a window in the chart or the coloured band to inspect it: raw mean distance (mm), change (um) and PT100 temperature of that window are shown together, and all windows of its pattern are shaded. A name and a note can be saved for that pattern; they then appear in the legend, the table and the tooltip.
@@ -17,4 +21,4 @@ Click a window in the chart or the coloured band to inspect it: raw mean distanc
 - A name is a note written by a person. It does not retrain or change the model, and the patterns stay numbered groups. Windows not assigned to a pattern cannot be named.
 - Names are saved in the browser's local storage (this browser only), under a key made from the SHA-256 of the shown file, the SHA-256 of the training file and a short model id (`model_id` in `timeline.json`, a hash of the rounded cluster centres and scaling). A different recording, different training file or regenerated model that changes the centres starts with no names, so a name cannot appear on patterns it was not written for.
 - Export writes the names to a JSON file with that key; Import accepts only a file with the same key. If browser storage is unavailable the page says so and Export is the way to keep the names.
-- Not included: shared storage between people, user accounts, roles, or any use of the names by the model.
+- Not included: shared storage between people, user accounts, access control, or any use of the names by the model.
