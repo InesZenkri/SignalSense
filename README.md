@@ -52,3 +52,4 @@ They cover the request bytes, the manual's example reply, checksum errors, wrong
 - `tests/test_msc7401.py`: unit tests.
 - `src/dresden_clustering.py`, `tests/test_dresden_clustering.py`, `docs/dresden-experiment.md`: held-out clustering check on public TU Dresden temperature recordings (Baumer sensors, not Micro-Epsilon). Exploratory, see the document for limits.
 - `src/dresden_novelty.py`, `tests/test_dresden_novelty.py`, `docs/dresden-novelty.md`: leave-one-temperature-level-out check on the same recording. Exploratory, see the document for limits.
+- `src/dresden_timeline.py`, `viewer/timeline_template.html`, `tests/test_dresden_timeline.py`: standalone timeline of a Dresden recording with the exploratory cluster assignments (`python src/dresden_timeline.py <data_dir>`, then open `results/timeline/timeline.html`). Baumer sensors, not Micro-Epsilon.
