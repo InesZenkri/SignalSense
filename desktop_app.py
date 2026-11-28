@@ -52,7 +52,7 @@ if __name__ == "__main__":
 
   api = DesktopAPI()
   webview.create_window(
-      title="Micro-Epsilon Monitor (STUMPY)",
+      title="SignalSense: Batterieproduktion",
       url="http://127.0.0.1:8000",
       width=1280,
       height=820,

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Micro-Epsilon Monitor</title>
+  <title>SignalSense: Batterieproduktion</title>
   <script src="chart.umd.min.js"></script>
   <style>
     :root { --bg: #0f172a; --card: #1e293b; --line: #334155; --muted: #94a3b8; --text: #f8fafc; }
@@ -79,7 +79,7 @@
 </head>
 <body data-role="tech">
   <div class="top" style="margin-bottom:0">
-    <h1>Micro-Epsilon Monitor <small id="idBadge"></small></h1>
+    <h1>SignalSense: Batterieproduktion</h1>
     <div class="chip" id="roomChip">🌡️ -- °C · 💧 -- %</div>
     <div class="chip">Rolle:
       <select id="roleSelect" onchange="setRole(this.value)">
@@ -347,7 +347,6 @@
       ws.onopen = () => { chart.data.datasets[0].data.length = 0; segments = []; lastFaultKey = null; };  // start with a clean normal line
       ws.onmessage = (event) => {
         const d = JSON.parse(event.data);
-        document.getElementById("idBadge").textContent = `${d.machine_id} · ${d.sensor_id} · ${d.mode}`;
         const dec = d.unit === "µm" ? 1 : 4;
         document.getElementById("distVal").textContent = d.value.toFixed(dec);
         document.querySelectorAll(".unit").forEach(e => e.textContent = d.unit);
