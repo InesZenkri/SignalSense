@@ -71,17 +71,148 @@
     .finding.regular { color: #38bdf8; }
     .explain { font-size: 0.9rem; color: #cbd5e1; line-height: 1.45; }
     .occ { max-height: 190px; overflow-y: auto; }
-    #rhythm .dot { cursor: default; }
+    #rhythm .dot { cursor: pointer; }
+    #rhythm .dot:hover, #rhythm .dot:focus { stroke: #0066cc; stroke-width: 3px; outline: none; }
+    #eventDialog { border: 1px solid #dce2e8; border-radius: 12px; padding: 28px; width: min(760px, 85vw); color: var(--text); box-shadow: 0 20px 80px #163d6033; }
+    #eventDialog::backdrop { background: #102b4666; }
     @keyframes pulse { 0% { r: 5; opacity: 1; } 100% { r: 14; opacity: 0; } }
     #rhythm .pulse { animation: pulse 1.4s infinite; }
-    @media (max-width: 900px) { .row { grid-template-columns: 1fr !important; } }
+    body { max-width: 1440px; margin: auto; padding: 32px; background: radial-gradient(ellipse at top right, #172b42 0, transparent 45%), #0b1220; line-height: 1.5; }
+    :root { --card: #141f30; --line: #29394d; --muted: #9aacc2; }
+    .top { padding: 8px 0 24px; }
+    h1 { font-size: 1.5rem; letter-spacing: -.04em; }
+    .chip { border-radius: 12px; font-size: .8rem; }
+    .tabs { justify-content: flex-start; gap: 6px; padding: 6px; margin: 0 0 24px; background: #101a29; border: 1px solid var(--line); border-radius: 14px; }
+    .tabs button { border: 0; border-radius: 9px; background: transparent; padding: 12px 24px; color: var(--muted); }
+    .tabs button.on { background: #243b54; color: #8ce5e0; box-shadow: inset 0 0 0 1px #36546b; }
+    button { transition: background .18s, box-shadow .18s; padding: 10px 16px; border-radius: 9px; }
+    button:hover { filter: brightness(1.15); }
+    button:focus-visible, select:focus-visible { outline: 2px solid #5eead4; outline-offset: 3px; }
+    button:disabled { opacity: .55; cursor: wait; }
+    button.primary { background: #5eead4; color: #082f33; }
+    .card { border-radius: 16px; padding: 22px; box-shadow: 0 8px 32px #00000012; }
+    th { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; background: #101a29; }
+    th, td { padding: 12px; }
+    tbody tr:hover { background: #ffffff03; }
+    .report-hero { display: grid; grid-template-columns: 1fr; gap: 40px; padding: 36px; background: linear-gradient(120deg, #183344, #172236 70%); }
+    .eyebrow { color: #5eead4; font-size: .72rem; text-transform: uppercase; letter-spacing: .16em; font-weight: 700; }
+    .report-hero h2 { font-size: clamp(1.7rem, 3vw, 2.5rem); line-height: 1.15; letter-spacing: -.04em; margin: 16px 0; }
+    .report-hero p { color: #aebed0; max-width: 560px; margin-bottom: 24px; }
+    .report-meta { display: grid; gap: 0; align-content: center; border: 1px solid #365064; border-radius: 12px; padding: 8px 20px; background: #0b172533; }
+    .report-meta div { padding: 14px 0; border-bottom: 1px solid #365064; }
+    .report-meta div:last-child { border: 0; }
+    .report-meta span { display: block; font-size: .75rem; color: var(--muted); }
+    .report-meta strong { font-size: .95rem; }
+    .report-summary { margin-top: 20px; }
+    .report-summary-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+    .report-summary h3 { margin: 0; font-size: 1rem; }
+    .report-summary .sub { margin: 4px 0 0; }
+    #aiOutput { padding: 24px 0 8px; min-height: 100px; line-height: 1.8; }
+    /* Shared industrial theme, inspired by Micro-Epsilon's blue and white website. */
+    :root { --bg: #f3f5f7; --card: #fff; --line: #dce2e8; --muted: #596b7d; --text: #243746; --brand: #0066cc; }
+    body { background: var(--bg); color: var(--text); font-family: Arial, Helvetica, sans-serif; border-top: 5px solid var(--brand); }
+    .top { padding: 12px 0 26px; }
+    h1 { color: #00549f; letter-spacing: -.035em; }
+    .chip { background: #fff; color: var(--muted); border-radius: 4px; }
+    select { background: #fff; color: var(--text); border-color: #c5d0db; border-radius: 4px; }
+    .tabs { background: #fff; border-radius: 4px; padding: 0; gap: 0; border-bottom: 2px solid #ccd8e4; }
+    .tabs button { border-radius: 0; padding: 16px 28px; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+    .tabs button.on { background: #edf5fd; color: #00549f; box-shadow: none; border-bottom-color: var(--brand); }
+    .card { border-radius: 6px; box-shadow: 0 2px 8px #24374606; }
+    button { background: #e7edf3; color: #24415d; border-radius: 4px; }
+    button.primary, button.ai { background: var(--brand); color: #fff; }
+    button.danger { color: #fff; background: #b83232; }
+    button.sim { background: #f3eaf6; color: #763a83; }
+    button:focus-visible, select:focus-visible { outline-color: var(--brand); }
+    .range button.on { background: var(--brand); color: #fff; }
+    th { background: #f4f7fa; color: var(--muted); }
+    tbody tr:hover { background: #f6f9fc; }
+    td.reason, .explain, .detect .reason, #segInfo, #aiOutput { color: #40566b; }
+    .topnum b { color: #163d60; }
+    .report-hero { background: #fff; border-top: 4px solid var(--brand); gap: 36px; }
+    .report-hero h2 { color: #00549f; font-weight: 600; }
+    .report-hero p { color: var(--muted); }
+    .eyebrow { color: var(--brand); }
+    .report-meta { background: #f3f7fb; border-color: #d9e4ef; border-radius: 4px; }
+    .report-meta div { border-color: #d9e4ef; }
+    .report-meta strong { color: #23496c; }
+    .report-summary h3 { color: #00549f; }
+    .finding.regular { color: #0066cc; }
+    .sim-badge { color: #7b3985; }
+    details.demo { background: #fff; border-color: #c5d0db; border-radius: 4px; padding: 14px 18px; }
+    svg text[fill="#f8fafc"] { fill: #243746; }
+    svg text[fill="#cbd5e1"], svg text[fill="#94a3b8"] { fill: #596b7d; }
+    svg [stroke="#475569"] { stroke: #c5d0db; }
+    .detect.blink { animation: light-alert 1s infinite; }
+    @keyframes light-alert { 50% { background: #fff0f0; } }
+    /* Consistent controls: neutral actions, blue primary actions, semantic states. */
+    button { min-height: 40px; padding: 10px 17px; border: 1px solid #cbd7e3; background: #fff; color: #31516e; border-radius: 7px; font-size: .82rem; font-weight: 600; line-height: 1.2; box-shadow: 0 1px 2px #163d6008; transition: background .15s, border-color .15s, box-shadow .15s, transform .15s; }
+    button:hover { filter: none; background: #edf5fd; border-color: #8db6df; box-shadow: 0 3px 8px #163d6010; }
+    button:active { transform: translateY(1px); box-shadow: none; }
+    button.primary, button.ai { background: #0066cc; border-color: #0066cc; color: #fff; box-shadow: 0 2px 4px #0066cc24; }
+    button.primary:hover, button.ai:hover { background: #0054aa; border-color: #0054aa; box-shadow: 0 4px 10px #0066cc28; }
+    button.danger { background: #fff; color: #b52f37; border-color: #e9bec2; }
+    button.danger:hover { background: #fff0f1; border-color: #ce7d85; }
+    button.active { background: #e7f5ed; color: #216440; border-color: #9fceb2; }
+    button.active:hover { background: #d9efE2; }
+    button.sim { background: #fff; color: #6e4780; border-color: #d9c9e1; }
+    button.sim:hover { background: #f6f0fa; border-color: #b69ac5; }
+    button.sim.on { background: #78518d; color: #fff; border-color: #78518d; box-shadow: 0 0 0 2px #ede2f3; }
+    button.random.on { background: #e7f2fd; color: #0054aa; border-color: #8db6df; }
+    button:disabled { opacity: .55; pointer-events: none; transform: none; box-shadow: none; }
+    .controls { gap: 10px; }
+    .range { display: inline-flex; gap: 0; border: 1px solid #cbd7e3; border-radius: 7px; overflow: hidden; }
+    .range button { min-height: 32px; padding: 7px 13px; margin: 0; border: 0; border-right: 1px solid #dce2e8; border-radius: 0; box-shadow: none; font-size: .75rem; }
+    .range button:last-child { border-right: 0; }
+    .range button.on { background: #e7f2fd; color: #0054aa; box-shadow: inset 0 -2px #0066cc; }
+    .tabs button { min-height: 48px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; box-shadow: none; }
+    .tabs button:hover { background: #f4f8fc; box-shadow: none; }
+    .tabs button.on { background: #edf5fd; border-bottom-color: #0066cc; }
+    select { min-height: 38px; padding: 8px 32px 8px 12px; border: 1px solid #cbd7e3; border-radius: 7px; font: inherit; font-size: .82rem; cursor: pointer; background-color: #fff; }
+    select:hover { border-color: #8db6df; }
+    .chip { min-height: 42px; box-sizing: border-box; display: inline-flex; align-items: center; gap: 12px; padding: 5px 12px; border-radius: 8px; font-size: .8rem; box-shadow: 0 1px 2px #163d6005; }
+    .role-control label { color: #667b8e; font-size: .72rem; font-weight: 600; }
+    .role-control select { border: 0; background-color: #f1f5f9; min-height: 30px; padding-top: 5px; padding-bottom: 5px; color: #23496c; font-weight: 600; }
+    #roomChip { color: #405e76; font-variant-numeric: tabular-nums; font-weight: 500; }
+    /* Final layout rhythm and visual hierarchy. */
+    html { background: #f2f5f8; }
+    body { border-top: 0; padding: 28px 40px 48px; }
+    .top { padding: 4px 0 28px; gap: 16px; }
+    .brand { flex: 1; min-width: 240px; }
+    .brand h1 { font-size: 1.65rem; line-height: 1.2; font-weight: 750; color: #133d66; }
+    .brand p { margin: 5px 0 0; color: #708295; font-size: .78rem; letter-spacing: .025em; }
+    .brand-mark { display: inline-block; width: 7px; height: 23px; margin-right: 10px; border-radius: 2px; background: #0066cc; vertical-align: -2px; box-shadow: 5px -4px 0 -2px #8bc1f4; }
+    .tabs { background: transparent; border: 0; border-bottom: 1px solid #d5dfe9; gap: 8px; margin-bottom: 26px; }
+    .tabs button { color: #65798d; padding: 14px 22px; margin-bottom: -1px; border-radius: 7px 7px 0 0; }
+    .tabs button.on { background: #fff; color: #005baa; border-bottom-color: #0066cc; }
+    .card { border-color: #e0e7ef; border-radius: 12px; padding: 24px; box-shadow: 0 3px 16px #173e6205; }
+    .kpi .l { font-weight: 600; }
+    .kpi .v { letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+    .detect.slim { background: #f5f8fc; border-radius: 7px; padding: 12px 16px; margin-bottom: 20px; }
+    #segInfo { font-size: .78rem; padding-top: 12px; border-top: 1px solid #edf1f5; }
+    .report-hero { position: relative; overflow: hidden; border: 1px solid #d7e4f0; padding: 48px; background: linear-gradient(110deg, #fff 35%, #edf5fd); }
+    .report-hero > div { position: relative; z-index: 1; max-width: 690px; }
+    .report-hero h2 { font-size: clamp(1.8rem, 3.2vw, 2.8rem); line-height: 1.15; margin: 18px 0; color: #163d60; }
+    .report-hero p { font-size: .95rem; line-height: 1.8; max-width: 570px; margin-bottom: 28px; }
+    .report-hero::after { content: ''; position: absolute; right: -80px; top: -100px; width: 390px; height: 390px; border: 55px solid #0066cc05; border-radius: 50%; pointer-events: none; }
+    .report-hero .primary { padding: 14px 22px; min-height: 48px; }
+    .eyebrow { font-size: .68rem; letter-spacing: .13em; }
+    .report-summary { margin-top: 24px; }
+    #aiOutput { background: #f7f9fc; border: 1px solid #e8eef5; border-radius: 8px; padding: 24px; margin-top: 22px; min-height: 80px; font-size: .86rem; }
+    .report-summary-head { padding-bottom: 0; border-bottom: 0; }
+    .report-summary h3 { font-size: 1.05rem; color: #24415d; }
+    table th:first-child { border-radius: 6px 0 0 6px; }
+    table th:last-child { border-radius: 0 6px 6px 0; }
+    @media (max-width: 600px) { body { padding: 20px 14px; } .top { gap: 10px; } .brand { flex-basis: 100%; margin-bottom: 8px; } .tabs { gap: 0; } .tabs button { flex: 1; padding: 12px 8px; font-size: .78rem; } .card { padding: 18px; } .report-hero { padding: 28px 22px; } .report-hero::after { display: none; } .topnum { padding: 4px 8px; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+    @media (max-width: 900px) { .row { grid-template-columns: 1fr !important; } .report-hero { grid-template-columns: 1fr; gap: 20px; padding: 24px; } body { padding: 16px; } .tabs button { padding: 10px 14px; } .report-summary-head { align-items: flex-start; flex-direction: column; } }
   </style>
 </head>
 <body data-role="tech">
   <div class="top" style="margin-bottom:0">
-    <h1>SignalSense: Batterieproduktion</h1>
+    <div class="brand"><h1><span class="brand-mark" aria-hidden="true"></span>SignalSense</h1><p>Batterieproduktion · Prozessüberwachung</p></div>
     <div class="chip" id="roomChip">🌡️ -- °C · 💧 -- %</div>
-    <div class="chip">Rolle:
+    <div class="chip role-control"><label for="roleSelect">Ansicht</label>
       <select id="roleSelect" onchange="setRole(this.value)">
         <option value="band">Bandmitarbeiter</option>
         <option value="tech" selected>Techniker</option>
@@ -94,7 +225,7 @@
     <button data-tab="live" class="on" onclick="setTab('live')">Live</button>
     <button data-tab="logs" data-roles="tech" onclick="setTab('logs')">Logs</button>
     <button data-tab="info" onclick="setTab('info')">Info</button>
-    <button data-tab="ai" onclick="setTab('ai')">AI Bericht</button>
+    <button data-tab="ai" onclick="setTab('ai')">KI-Bericht</button>
   </nav>
 
   <section class="tab" id="tab-live">
@@ -225,20 +356,70 @@
   </section>
 
   <section class="tab" id="tab-ai" hidden>
-    <div class="card" style="margin-top:10px">
-      <div class="sub">AI Bericht</div>
-      <p style="color:var(--muted); margin:4px 0 12px">PDF mit den erkannten Mustern der letzten 24 Stunden und einer KI-Erklärung.</p>
-      <div class="controls" style="margin:0">
-        <button id="reportBtn" class="primary" onclick="downloadReport()">PDF-Bericht</button>
-        <button class="ai" onclick="runSummary()">STUMPY-Auswertung</button>
+    <div class="card report-hero">
+      <div>
+        <div class="eyebrow">Analyse &amp; Dokumentation</div>
+        <h2>Was ist in den letzten 24 Stunden aufgefallen?</h2>
+        <p>Der Bericht fasst die erkannten Muster zusammen und hilft dir einzuschätzen, welche Auffälligkeiten du genauer prüfen solltest.</p>
+        <button id="reportBtn" class="primary" onclick="downloadReport()">KI-Bericht erstellen · PDF</button>
       </div>
     </div>
-  <div class="card" style="margin-top:12px">
-    <div id="aiOutput" style="color:var(--muted); margin-top:0">Klicke auf "STUMPY-Auswertung", um die erkannten Abschnitte zusammenzufassen.</div>
+  <div class="card report-summary">
+    <div class="report-summary-head">
+      <div><h3>Aktuelle Muster zusammenfassen</h3><p class="sub">Schneller Überblick über die erkannten Abschnitte.</p></div>
+      <button onclick="runSummary()">Auswertung starten</button>
+    </div>
+    <div id="aiOutput" aria-live="polite">Noch keine Auswertung erstellt. Starte die Zusammenfassung, um die erkannten Muster hier zu sehen.</div>
   </div>
   </section>
 
+  <dialog id="eventDialog" aria-labelledby="eventTitle">
+    <div class="report-summary-head"><h3 id="eventTitle">Abschnitt</h3><button onclick="document.getElementById('eventDialog').close()">Schließen</button></div>
+    <select id="eventChoice" aria-label="Abschnitt auswählen" onchange="showClockEvent(this.value)" style="margin-top:16px; max-width:100%"></select>
+    <p id="eventReason"></p><p id="eventNote" class="sub"></p>
+    <div class="chart-box" id="eventChartBox"><canvas id="eventChart"></canvas></div>
+  </dialog>
   <script>
+    let eventChart, eventRequest = 0;
+    async function showClockEvent(id) {
+      const request = ++eventRequest;
+      document.getElementById('eventReason').textContent = 'Abschnitt wird geladen …';
+      document.getElementById('eventNote').textContent = '';
+      document.getElementById('eventChartBox').hidden = true;
+      if (!id || id === 'undefined') {
+        document.getElementById('eventReason').textContent = 'Der Server liefert noch keine Abschnitts-IDs. Bitte den Server neu starten und die Seite neu laden.';
+        return;
+      }
+      try {
+        const response = await fetch(`/api/faults/${encodeURIComponent(id)}/signal`);
+        if (!response.ok) {
+          if (request !== eventRequest) return;
+          document.getElementById('eventReason').textContent = response.status === 404
+            ? 'Der Abschnitt oder die Signal-Funktion ist auf dem Server nicht verfügbar. Bitte den Server neu starten und die Seite neu laden.'
+            : `Der Abschnitt konnte nicht geladen werden (HTTP ${response.status}).`;
+          return;
+        }
+        const d = await response.json();
+        if (request !== eventRequest) return;
+        document.getElementById('eventTitle').textContent = `${d.event.label} · ${d.event.start_str}`;
+        document.getElementById('eventReason').textContent = `${d.event.category}: ${d.event.reason || 'Keine weitere Erklärung gespeichert.'}`;
+        document.getElementById('eventNote').textContent = d.note;
+        if (eventChart) eventChart.destroy();
+        document.getElementById('eventChartBox').hidden = !d.points.length;
+        if (d.points.length) eventChart = new Chart(document.getElementById('eventChart'), {
+          type: 'line', data: {datasets: [{label: `Signal (${d.unit})`, data: d.points.map(([x,y]) => ({x,y})), borderColor: '#0066cc', borderWidth: 1.5, pointRadius: 0},
+            ...[[d.target, 'Soll'], [d.target-d.tolerance, 'Untere Toleranz'], [d.target+d.tolerance, 'Obere Toleranz']].map(([y,label]) => ({label, data: [{x:d.points[0][0],y},{x:d.points.at(-1)[0],y}], borderColor: '#8a9aaa', borderDash:[4,4], pointRadius:0}))]},
+          options: {responsive:true, maintainAspectRatio:false, animation:false, scales:{x:{type:'linear',title:{display:true,text:'Sekunden ab erkanntem Beginn'}},y:{title:{display:true,text:d.unit}}}}
+        });
+      } catch (_) { if (request === eventRequest) document.getElementById('eventReason').textContent = 'Verbindung zum Server fehlgeschlagen oder Signalanzeige nicht verfügbar. Bitte die Seite neu laden.'; }
+    }
+    function openClockGroup(items) {
+      const select = document.getElementById('eventChoice');
+      select.replaceChildren(...items.map(p => new Option(`${p.start_str} · ${p.label} · ${fmtDur(p.duration_s)}`, p.id)));
+      select.hidden = items.length < 2;
+      document.getElementById('eventDialog').showModal();
+      showClockEvent(items[0].id);
+    }
     // ---------- Farben, Rollen ----------
     const CAT = {
       "Normal": { color: "#22c55e", icon: "●" },
@@ -305,8 +486,8 @@
         layout: { padding: { top: 24 } },
         plugins: { legend: { display: false }, tooltip: { enabled: false } },
         scales: {
-          x: { type: "linear", ticks: { color: "#94a3b8", callback: function (v) { return `-${Math.round(this.max - v)} s`; } }, grid: { color: "#1e293b" } },
-          y: { min: 135, max: 170, grid: { color: "#334155" }, ticks: { color: "#cbd5e1" } }
+          x: { type: "linear", ticks: { color: "#596b7d", callback: function (v) { return `-${Math.round(this.max - v)} s`; } }, grid: { color: "#edf1f5" } },
+          y: { min: 135, max: 170, grid: { color: "#dce2e8" }, ticks: { color: "#596b7d" } }
         },
         onClick: (evt) => {
           const x = chart.scales.x.getValueForPixel(evt.x);
@@ -495,7 +676,7 @@
       } catch (e) {
         alert("Der Bericht konnte nicht erstellt werden.");
       }
-      btn.disabled = false; btn.textContent = "PDF-Bericht";
+      btn.disabled = false; btn.textContent = "KI-Bericht erstellen · PDF";
     }
 
     async function saveRun() {
@@ -613,6 +794,12 @@
       svg += `<text x="${C}" y="${C - 2}" fill="#f8fafc" font-size="34" font-weight="800" text-anchor="middle">${r.points.filter(p => ring(p.ts) < rings).length}</text>
               <text x="${C}" y="${C + 20}" fill="#cbd5e1" font-size="14" text-anchor="middle">× in ${r.hours >= 48 ? Math.round(r.hours / 24) + " Tagen" : r.hours >= 1 ? r.hours + " h" : Math.round(r.hours * 60) + " min"}</text>`;
       document.getElementById("rhythm").innerHTML = svg;
+      document.querySelectorAll('#rhythm .dot').forEach((dot, i) => {
+        dot.setAttribute('tabindex', '0'); dot.setAttribute('role', 'button');
+        dot.setAttribute('aria-label', 'Abschnitt anzeigen: ' + groups[i].items.map(p => p.label).join(', '));
+        dot.onclick = () => openClockGroup(groups[i].items);
+        dot.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openClockGroup(groups[i].items); } };
+      });
 
       document.getElementById("rhythmTitle").textContent = pattern === "Alle" ? "Alle Muster" : pattern;
       document.getElementById("rhythmHours").textContent = r.hours;

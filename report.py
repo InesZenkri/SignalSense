@@ -89,7 +89,10 @@ def build_facts(now, hours, events, run_log, seconds, ids, target, tolerance, un
   groups = collections.defaultdict(list)
   for e in evs:
     groups[(e["label"], e["category"])].append(e)
-  ranked = sorted(groups.items(), key=lambda kv: (-len(kv[1]), -sum(x["duration_s"] for x in kv[1])))
+  # Unknown remains a priority even after its category escalates to Störung.
+  ranked = sorted(groups.items(), key=lambda kv: (
+      not any(str(v).casefold() == "unknown" for v in kv[0]),
+      -len(kv[1]), -sum(x["duration_s"] for x in kv[1])))
   mid = since + (now - since) / 2
   out = []
   rank_of = {k: i for i, (k, _) in enumerate(ranked[:3], 1)}
@@ -186,7 +189,7 @@ def _fact_numbers(facts):
 
 def _prompt(facts):
   slim = {k: v for k, v in facts.items() if k != "top"}
-  slim["hinweis"] = (f"Die Liste muster enthält nur die {len(facts['top'])} häufigsten Muster von insgesamt "
+  slim["hinweis"] = (f"Die Liste muster enthält nur die {len(facts['top'])} priorisierten Muster von insgesamt "
                      f"{facts['patterns_total']} verschiedenen Mustern im Zeitraum. Schreibe in der Zusammenfassung nicht, "
                      "dass es nur diese Muster gab.")
   slim["muster"] = [{k: v for k, v in t.items() if k not in ("excerpt",)} for t in facts["top"]]
@@ -197,11 +200,11 @@ def _prompt(facts):
       "Sage nichts über Abweichung, Toleranz, Signalverlauf, Temperatur oder Feuchte, wenn das Feld null ist; "
       "schreibe dann höchstens, dass es unbekannt ist. Nenne keine Maschinenteile, Anlagen oder konkreten Ursachen. "
       "Prüfschritte sind allgemein: Daten, Sensor, Messaufbau, Zeitpunkte prüfen. Die Zusammenfassung nennt nur "
-      "Zahl der Abschnitte, Zahl der Muster und die Namen der häufigsten Muster, nichts zu Trend, Zeitpunkt oder Verteilung. Schreibe kurz auf Deutsch, "
+      "Zahl der Abschnitte, Zahl der Muster und die Namen der priorisierten Muster sowie den menschlichen Untersuchungsbedarf bei Unknown, nichts zu Trend, Zeitpunkt oder Verteilung. Schreibe kurz auf Deutsch, "
       "sachlich, höchstens zwei Sätze pro Feld. Antworte nur mit JSON: "
       '{"zusammenfassung": str, "muster": [{"rank": int, "begruendung": str, "unbekannt": str, '
       '"pruefschritt": str}]}. begruendung: warum das Muster im Bericht oben steht (nur nach '
-      "Häufigkeit und Gesamtdauer gerankt, keine Bewertung von Auswirkung oder Aufwand). unbekannt: was "
+      "Untersuchungsbedarf gerankt: Unknown zuerst, weil diese Muster nicht eingeordnet sind und menschlich untersucht werden müssen; danach Häufigkeit und Gesamtdauer, keine Bewertung von Auswirkung oder Aufwand). unbekannt: was "
       "aus den Daten nicht hervorgeht. pruefschritt: ein nächster Prüfschritt für einen Menschen."
   )
   return system, json.dumps(slim, ensure_ascii=False, default=str)
@@ -340,10 +343,10 @@ def render_pdf(facts, narr, note):
 
   # banner
   c.setFillColor(NAVY); c.roundRect(M, Y(48), FW, 19 * mm, 2.2 * mm, stroke=0, fill=1)
-  text(M + 5 * mm, 33.5, "Häufigstes Muster im Zeitraum", 7.5, False, colors.HexColor("#cbd5e1"))
+  text(M + 5 * mm, 33.5, "Muster mit höchster Prüfpriorität", 7.5, False, colors.HexColor("#cbd5e1"))
   head = (f"{top[0]['label']}: {top[0]['count']}x, zusammen {_dur(top[0]['total_s'])}" if top else "Im Zeitraum wurden keine Muster erkannt")
   text(M + 5 * mm, 39.5, head, 13, True, colors.white)
-  sub = AIs or (f"{facts['events_total']} Abschnitte in {facts['patterns_total']} verschiedenen Mustern. Rang nach Häufigkeit, dann Gesamtdauer." if top else "")
+  sub = AIs or (f"{facts['events_total']} Abschnitte in {facts['patterns_total']} verschiedenen Mustern. Unknown zuerst: menschliche Untersuchung erforderlich." if top else "")
   if sub:
     para(M + 5 * mm, 41.5, FW - 10 * mm, 6, sub + (" (KI)" if AIs else ""), 7.2, colors.HexColor("#cbd5e1"), minsize=6)
 
@@ -402,7 +405,7 @@ def render_pdf(facts, narr, note):
     para(cx[2], yt + 9, cw[2], ih - 5, f"Trend: {t['trend']} ({t['count_first_half']} zu {t['count_second_half']}). Ø {_dur(t['mean_s'])}, längstes {_dur(t['max_s'])}.", 6.6, MUTED)
     nr = nr_all.get(t["rank"], {})
     text(cx[3], yt + 6, "Warum dieser Rang" + ("  (KI)" if nr.get("begruendung") else ""), 6.6, True, INK)
-    para(cx[3], yt + 7.5, cw[3], ih - 2, nr.get("begruendung") or "Rang nach Häufigkeit, dann Gesamtdauer. Schwere, Auswirkung und Aufwand werden nicht bewertet.", 6.7, MUTED)
+    para(cx[3], yt + 7.5, cw[3], ih - 2, nr.get("begruendung") or "Unknown zuerst: menschliche Untersuchung erforderlich. Danach Häufigkeit und Gesamtdauer.", 6.7, MUTED)
     text(cx[4], yt + 6, "Nächster Prüfschritt" + ("  (KI)" if nr.get("pruefschritt") else ""), 6.6, True, INK)
     para(cx[4], yt + 7.5, cw[4], ih - 2, nr.get("pruefschritt") or NA + ". " + (note or ""), 6.7, MUTED)
   if not top:
@@ -444,7 +447,7 @@ def render_pdf(facts, narr, note):
 
   # footnote
   para(M, 277, FW, 14,
-       "So entsteht die Rangfolge: nach Häufigkeit, dann Gesamtdauer. Es gibt keine Bewertung von Schwere, Auswirkung oder Aufwand. Zahlen, Zeiten und Dauern sind aus den Sensordaten berechnet. "
+       "So entsteht die Rangfolge: Unknown zuerst, weil unbekannte Muster menschlich untersucht werden müssen; danach Häufigkeit und Gesamtdauer. Es gibt keine Bewertung von Schwere, Auswirkung oder Aufwand. Zahlen, Zeiten und Dauern sind aus den Sensordaten berechnet. "
        "Mit (KI) markierte Texte schreibt Groq aus diesen berechneten Fakten, ohne Gewähr. "
        f"Simulationsdaten (Mock des ILD1420), keine echte Maschine. Erstellt am {datetime.now().strftime('%d.%m.%Y %H:%M')}." + (" " + note if note else ""),
        6.8, MUTED)

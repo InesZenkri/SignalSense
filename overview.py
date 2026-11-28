@@ -173,7 +173,7 @@ def rhythm(now, events, label, cycle_min):
   since = now - hours * 3600
   occ = sorted((e for e in events if e["start_ts"] >= since and matches(e, label)),
                key=lambda e: e["start_ts"])
-  points = [{"ts": e["start_ts"], "start_str": e["start_str"], "duration_s": e["duration_s"],
+  points = [{"id": e["id"], "ts": e["start_ts"], "start_str": e["start_str"], "duration_s": e["duration_s"],
              "label": e["label"], "category": e["category"], "live": not e.get("prefilled", False)}
             for e in occ]
 

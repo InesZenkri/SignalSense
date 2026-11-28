@@ -68,6 +68,7 @@ active_fault = None
 fault_history = []
 fault_counter = 0
 run_log = []  # Protokoll für CSV-Export
+signal_archive = collections.deque(maxlen=300000)  # bounded min/max excerpts, ~1 hour
 
 # --- STUMPY Streaming Matrix Profile ---
 # Each loop tick (~50 ms) gives one chunk of samples. Two streams watch it:
@@ -241,6 +242,8 @@ async def sensor_stream_loop():
         log_row = {k: v for k, v in payload.items() if k != "samples"}
         log_row["ts"] = now
         run_log.append(log_row)
+        signal_archive.extend((now + x - sample_count / RATE_HZ, y)
+                              for x, y in payload["samples"])
 
         for ws in list(clients):
           try:
@@ -429,6 +432,21 @@ def get_faults(label: str = ""):
   if label:
     return [f for f in faults if f["label"].lower() == label.lower()]
   return faults
+
+
+@app.get("/api/faults/{fault_id}/signal")
+def fault_signal(fault_id: int):
+  events = ([active_fault] if active_fault else []) + fault_history
+  event = next((e for e in events if e["id"] == fault_id), None)
+  if event is None:
+    raise HTTPException(status_code=404, detail="Abschnitt nicht mehr verfügbar")
+  start = event["start_ts"]
+  end = start + event["duration_s"]
+  rows = [] if event.get("prefilled") else [(t - start, v) for t, v in signal_archive
+                                           if start - 2 <= t <= min(end + 2, start + 30)]
+  return {"event": event, "points": rows, "target": TARGET, "tolerance": TOLERANCE,
+          "unit": UNIT, "note": ("Signalausschnitt: maximal 30 Sekunden ab Beginn."
+          if rows else "Kein gespeichertes Signal verfügbar. Simulierte Vorgeschichte enthält keine Messkurve.")}
 
 
 class LabelUpdate(BaseModel):
