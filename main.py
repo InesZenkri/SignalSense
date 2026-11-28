@@ -51,9 +51,7 @@ detection = {"category": detector.NORMAL, "label": "Normal",
              "reason": "Warte auf Daten …"}
 
 # --- Random faults (simulator only) ---
-# Random simulated faults are off at start, so nothing is detected before the user switches them on
-# ("Zufallsstörungen" in the demo controls). RANDOM_FAULTS=1 turns them on at start.
-auto_random = USE_MOCK and os.getenv("RANDOM_FAULTS", "0") == "1"
+auto_random = USE_MOCK  # simulator starts a random fault now and then
 next_random_at = None
 
 # --- Overview (overview.py) and room data ---
