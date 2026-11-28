@@ -23,6 +23,8 @@ Turn raw sensor signals into a clear picture of what's happening on the producti
 
 <p align="center"><img src="docs/img/vision-whiteboard.jpg" alt="Whiteboard sketch of the SignalSense idea" width="700"></p>
 
+## Workflow
+
 <p align="center"><img src="docs/img/architecture.svg" alt="SignalSense architecture: sensor input, signal analysis, live dashboard and AI report" width="900"></p>
 
 ## What it does
