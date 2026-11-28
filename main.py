@@ -53,6 +53,8 @@ detection = {"category": detector.NORMAL, "label": "Normal",
 # --- Random faults (simulator only) ---
 auto_random = USE_MOCK  # simulator starts a random fault now and then
 next_random_at = None
+START_CALM_S = (5.0, 8.0)  # after start / opening the page: normal line first, then the first fault
+live_since_x = 0.0         # live chart shows only sections detected after this point
 
 # --- Overview (overview.py) and room data ---
 recorder = overview.StateRecorder()
@@ -247,11 +249,34 @@ async def sensor_stream_loop():
     await asyncio.sleep(0.05)
 
 
+def fresh_start():
+  """Start the live view in normal state: stop a running simulated fault,
+  forget the live sections and wait a few seconds before the first random
+  fault. The history (overview, rhythm clock, events) stays."""
+  global active_fault, detection, next_random_at, live_since_x, state_since
+  now = time.time()
+  if USE_MOCK and sensor is not None and sensor.active_fault() is not None:
+    sensor.stop_fault()
+  if active_fault is not None:
+    active_fault["end_str"] = format_ts(now)
+    active_fault["duration_s"] = round(now - active_fault["start_ts"], 2)
+    active_fault["end_x"] = round(sample_count / RATE_HZ, 3)
+    fault_history.insert(0, active_fault)
+    active_fault = None
+  history.clear()
+  unknown_timer.since = unknown_timer.last_unknown = None
+  smoother.current, smoother.candidate, smoother.count = None, None, 0
+  detection = {"category": detector.NORMAL, "label": "Normal", "reason": "Werte stabil im Sollbereich"}
+  state_since = now
+  live_since_x = sample_count / RATE_HZ
+  next_random_at = now + np.random.uniform(*START_CALM_S) if auto_random else None
+
+
 def chart_segments(now_x):
   """Detected sections inside the live chart window (for the coloured bands)."""
   out = []
   for f in ([active_fault] if active_fault else []) + fault_history[:30]:
-    if f.get("start_x") is None:
+    if f.get("start_x") is None or f["start_x"] < live_since_x:
       continue
     end_x = f["end_x"] if f["end_x"] is not None else now_x
     if end_x < now_x - CHART_WINDOW_S:
@@ -299,6 +324,7 @@ async def lifespan(app: FastAPI):
         IP_EnableLogging=1
     """)
   sensor.OpenSensor()
+  fresh_start()
   if USE_MOCK and PREFILL_HOURS:
     global fault_counter
     names = [v["name"] for k, v in FAULTS.items() if k != "unknown"]
@@ -488,6 +514,7 @@ def local_stumpy_summary():
 @app.websocket("/ws")
 async def websocket_endpoint(ws: WebSocket):
   await ws.accept()
+  fresh_start()  # every new viewer starts with the normal line
   clients.add(ws)
   try:
     while True:

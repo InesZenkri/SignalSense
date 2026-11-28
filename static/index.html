@@ -42,6 +42,9 @@
     .chart-box { position: relative; height: 290px; }
     .detect.slim { padding: 6px 12px; gap: 12px; border-width: 0 0 0 6px; margin-bottom: 6px; flex-wrap: wrap; }
     .detect.slim .name { font-size: 1.25rem; }
+    .topnum { display: inline-flex; align-items: baseline; gap: 4px; padding: 2px 12px; border-left: 1px solid var(--line); color: var(--muted); }
+    .topnum b { font-size: 1.6rem; font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; }
+    .topnum small { font-size: 0.8rem; margin-left: 6px; }
     .detect.slim .reason { font-size: 0.9rem; }
     .glance .kpi .v { font-size: 1.6rem; }
     #segInfo { font-size: 0.9rem; color: #e2e8f0; margin-top: 8px; min-height: 1.3em; }
@@ -98,13 +101,42 @@
       <span class="name" id="detectName">Warte auf Daten …</span>
       <span class="reason" id="detectReason"></span>
       <span class="sim-badge" id="simBadge" style="margin-left:auto"></span>
+      <span class="topnum"><b id="distVal">--</b> <span class="unit">µm</span><small>Foliendicke</small></span>
+      <span class="topnum"><b id="ptpVal">--</b> <span class="unit">µm</span><small>Peak-to-Peak</small></span>
     </div>
     <div class="chart-box"><canvas id="liveChart"></canvas></div>
     <div id="segInfo" data-roles="tech">Tipp: Auf einen markierten Abschnitt klicken, um die Begründung zu sehen.</div>
   </div>
 
   <!-- 2. AUF EINEN BLICK -->
-  <div class="row glance" style="grid-template-columns: 1fr 1.25fr 1.6fr; margin-top: 12px" data-roles="tech lead">
+  <div class="row glance" style="grid-template-columns: 1fr; margin-top: 12px" data-roles="tech lead">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap">
+        <span class="sub" style="margin:0">Rhythmus-Uhr</span>
+        <span class="sub" style="margin:0">
+          <select id="patternSelect" onchange="setPattern(this.value)"></select>
+          <select id="cycleSelect" onchange="setCycle(+this.value)">
+            <option value="1">Zyklus 1 min</option>
+            <option value="10">Zyklus 10 min</option>
+            <option value="60">Zyklus 1 h</option>
+            <option value="120" selected>Zyklus 2 h</option>
+            <option value="480">Zyklus Schicht</option>
+            <option value="1440">Zyklus 24 h</option>
+          </select></span>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center">
+        <svg id="rhythm" viewBox="-34 6 468 390" style="width:330px; height:275px; flex:none"></svg>
+        <div>
+          <div class="finding" id="rhythmFinding" style="font-size:1.2rem; white-space:nowrap"></div>
+        </div>
+      </div>
+      <div style="display:none"><b id="rhythmTitle"></b><span id="rhythmHours"></span><div id="patternExplain"></div><table id="occTable"></table></div>
+    </div>
+  </div>
+
+  <!-- 3. WEITERE INFOS (unten) -->
+  <div class="section" data-roles="tech lead" style="margin-top:28px"><span>Weitere Infos</span></div>
+  <div class="row" style="grid-template-columns: 1fr 1.6fr 1fr" data-roles="tech lead">
     <div class="card kpi"><div class="l">Letzte Störung</div><div class="v" id="kDist" style="color:#ef4444">--</div><div class="s" id="kDistS"></div>
       <div style="display:none"><span id="kNow"></span><span id="kNowSince"></span><span id="kTol"></span><span id="kTolS"></span></div>
     </div>
@@ -122,33 +154,6 @@
         <div style="flex:1" id="legend"></div>
       </div>
     </div>
-    <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap">
-        <span class="sub" style="margin:0">Rhythmus-Uhr</span>
-        <span class="sub" style="margin:0">
-          <select id="patternSelect" onchange="setPattern(this.value)"></select>
-          <select id="cycleSelect" onchange="setCycle(+this.value)">
-            <option value="1">Zyklus 1 min</option>
-            <option value="10">Zyklus 10 min</option>
-            <option value="60">Zyklus 1 h</option>
-            <option value="120" selected>Zyklus 2 h</option>
-            <option value="480">Zyklus Schicht</option>
-            <option value="1440">Zyklus 24 h</option>
-          </select></span>
-      </div>
-      <div style="display:flex; gap:10px; align-items:center">
-        <svg id="rhythm" viewBox="-20 0 440 400" style="width:290px; height:250px; flex:none"></svg>
-        <div>
-          <div class="finding" id="rhythmFinding" style="font-size:1.2rem; white-space:nowrap"></div>
-        </div>
-      </div>
-      <div style="display:none"><b id="rhythmTitle"></b><span id="rhythmHours"></span><div id="patternExplain"></div><table id="occTable"></table></div>
-    </div>
-  </div>
-
-  <!-- 3. WEITERE INFOS (unten) -->
-  <div class="section" data-roles="tech lead" style="margin-top:28px"><span>Weitere Infos</span></div>
-  <div class="row" data-roles="tech lead">
     <div class="card kpi"><div class="l" id="kEventsL">Ereignisse letzte Stunde</div><div class="v" id="kEvents">--</div><div class="s" id="kEventsS"></div></div>
   </div>
   <div class="card" style="margin-top:12px" data-roles="tech lead">
@@ -162,9 +167,7 @@
 
   <!-- DETAILS (Techniker) -->
   <div class="section" data-roles="tech"><span>Details</span></div>
-  <div class="row" style="grid-template-columns: repeat(4, 1fr)" data-roles="tech">
-    <div class="card kpi"><div class="l">Foliendicke (<span class="unit">µm</span>)</div><div class="v" id="distVal">--</div></div>
-    <div class="card kpi"><div class="l">Peak-to-Peak (<span class="unit">µm</span>)</div><div class="v" id="ptpVal">--</div></div>
+  <div class="row" style="grid-template-columns: repeat(2, 1fr)" data-roles="tech">
     <span id="mpVal" style="display:none"></span>
     <div class="card kpi"><div class="l">Maschinenzustand</div><div class="v" id="stateVal">läuft</div></div>
     <div class="card kpi"><div class="l">Betriebszeit (s)</div><div class="v" id="opTimeVal">0.0</div></div>
@@ -305,6 +308,7 @@
     function connect() {
       const ws = new WebSocket(`ws://${location.host}/ws`);
       ws.onclose = () => setTimeout(connect, 1500);
+      ws.onopen = () => { chart.data.datasets[0].data.length = 0; segments = []; lastFaultKey = null; };  // start with a clean normal line
       ws.onmessage = (event) => {
         const d = JSON.parse(event.data);
         document.getElementById("idBadge").textContent = `${d.machine_id} · ${d.sensor_id} · ${d.mode}`;
@@ -511,7 +515,7 @@
     async function loadRhythm() {
       let r;
       try { r = await (await fetch(`/api/rhythm?label=${encodeURIComponent(pattern)}&cycle=${cycleMin}`)).json(); } catch (e) { return; }
-      const C = 200, R0 = 38, R1 = 150, cyc = r.cycle_min * 60;
+      const C = 200, R0 = 34, R1 = 158, cyc = r.cycle_min * 60;
       const rings = Math.floor(r.hours * 60 / r.cycle_min) + 1;
       const tz = -new Date().getTimezoneOffset() * 60;                    // local time, cycles start at local midnight
       const phase = ts => ((ts + tz) % cyc) / cyc;                           // 0..1 inside the cycle
@@ -524,13 +528,13 @@
       let svg = "";
       for (let k = 0; k < rings; k++) {
         const rad = R1 - (R1 - R0) * k / Math.max(1, rings - 1 || 1);
-        svg += `<circle cx="${C}" cy="${C}" r="${rad.toFixed(1)}" fill="none" stroke="#334155" stroke-width="${k === 0 ? 1.5 : 0.6}"/>`;
+        svg += `<circle cx="${C}" cy="${C}" r="${rad.toFixed(1)}" fill="none" stroke="#475569" stroke-width="${k === 0 ? 2 : 0.8}"/>`;
       }
       cycleLabels(r.cycle_min).forEach((t, i) => {
         const a = i * Math.PI / 2 - Math.PI / 2;
         svg += `<line x1="${C + R0 * Math.cos(a)}" y1="${C + R0 * Math.sin(a)}" x2="${C + (R1 + 6) * Math.cos(a)}" y2="${C + (R1 + 6) * Math.sin(a)}" stroke="#475569" stroke-dasharray="2 3"/>`;
         const lx = C + (R1 + 14) * Math.cos(a), ly = C + (R1 + 14) * Math.sin(a) + (i === 0 ? -2 : (i === 2 ? 10 : 4));
-        svg += `<text x="${lx}" y="${ly}" fill="#94a3b8" font-size="11" text-anchor="${i === 1 ? "start" : (i === 3 ? "end" : "middle")}">${t}</text>`;
+        svg += `<text x="${lx}" y="${ly}" fill="#cbd5e1" font-size="15" text-anchor="${i === 1 ? "start" : (i === 3 ? "end" : "middle")}">${t}</text>`;
       });
       // "jetzt"-Zeiger
       const [nx, ny] = pos(r.now);
@@ -548,15 +552,15 @@
         const n = g.items.length, last = g.items[n - 1];
         const col = (CAT[last.category] || CAT["Unknown"]).color;
         const live = g.items.some(p => p.live);
-        const rad = n > 1 ? Math.min(13, 7 + 2 * Math.log2(n)) : Math.min(7, 2.5 + Math.log10(1 + last.duration_s) * 1.6);
+        const rad = n > 1 ? Math.min(15, 8.5 + 2 * Math.log2(n)) : Math.min(8.5, 3.8 + Math.log10(1 + last.duration_s) * 1.8);
         if (g.items.some(p => r.now - p.ts < 30))
           svg += `<circle class="pulse" cx="${g.x}" cy="${g.y}" r="5" fill="none" stroke="${col}" stroke-width="2"/>`;
         const tip = g.items.map(p => `${p.label} · ${p.start_str} · ${fmtDur(p.duration_s)}${p.live ? " (live)" : ""}`).join("\n");
         svg += `<circle class="dot" cx="${g.x.toFixed(1)}" cy="${g.y.toFixed(1)}" r="${rad.toFixed(1)}" fill="${col}" fill-opacity="${live ? 1 : 0.75}" stroke="${live ? "#fff" : "none"}"><title>${tip}</title></circle>`;
-        if (n > 1) svg += `<text x="${g.x.toFixed(1)}" y="${(g.y + 4).toFixed(1)}" fill="#0f172a" font-size="11" font-weight="800" text-anchor="middle" pointer-events="none">${n}</text>`;
+        if (n > 1) svg += `<text x="${g.x.toFixed(1)}" y="${(g.y + 4).toFixed(1)}" fill="#0f172a" font-size="12" font-weight="800" text-anchor="middle" pointer-events="none">${n}</text>`;
       }
-      svg += `<text x="${C}" y="${C - 2}" fill="#f8fafc" font-size="26" font-weight="800" text-anchor="middle">${r.points.filter(p => ring(p.ts) < rings).length}</text>
-              <text x="${C}" y="${C + 16}" fill="#94a3b8" font-size="11" text-anchor="middle">× in ${r.hours >= 48 ? Math.round(r.hours / 24) + " Tagen" : r.hours >= 1 ? r.hours + " h" : Math.round(r.hours * 60) + " min"}</text>`;
+      svg += `<text x="${C}" y="${C - 2}" fill="#f8fafc" font-size="34" font-weight="800" text-anchor="middle">${r.points.filter(p => ring(p.ts) < rings).length}</text>
+              <text x="${C}" y="${C + 20}" fill="#cbd5e1" font-size="14" text-anchor="middle">× in ${r.hours >= 48 ? Math.round(r.hours / 24) + " Tagen" : r.hours >= 1 ? r.hours + " h" : Math.round(r.hours * 60) + " min"}</text>`;
       document.getElementById("rhythm").innerHTML = svg;
 
       document.getElementById("rhythmTitle").textContent = pattern === "Alle" ? "Alle Muster" : pattern;
