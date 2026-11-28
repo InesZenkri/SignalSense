@@ -8,3 +8,4 @@ uvicorn
 websockets
 stumpy
 pywebview
+reportlab

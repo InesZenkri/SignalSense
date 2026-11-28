@@ -78,6 +78,7 @@
   <div class="top" style="margin-bottom:0">
     <h1>Micro-Epsilon Monitor <small id="idBadge"></small></h1>
     <div class="chip" id="roomChip">🌡️ -- °C · 💧 -- %</div>
+    <button id="reportBtn" class="primary" onclick="downloadReport()">PDF-Bericht</button>
     <div class="chip">Rolle:
       <select id="roleSelect" onchange="setRole(this.value)">
         <option value="band">Bandmitarbeiter</option>
@@ -445,6 +446,22 @@
       const btn = document.getElementById("btn-sensor-toggle");
       btn.textContent = data.sensor_running ? "Sensor stoppen" : "Sensor starten";
       btn.className = data.sensor_running ? "danger" : "active";
+    }
+
+    async function downloadReport() {
+      const btn = document.getElementById("reportBtn");
+      btn.disabled = true; btn.textContent = "Bericht wird erstellt …";
+      try {
+        const res = await fetch("/api/report.pdf?hours=24");
+        if (!res.ok) throw new Error(res.status);
+        const url = URL.createObjectURL(await res.blob());
+        const a = document.createElement("a");
+        a.href = url; a.download = "messbericht.pdf"; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      } catch (e) {
+        alert("Der Bericht konnte nicht erstellt werden.");
+      }
+      btn.disabled = false; btn.textContent = "PDF-Bericht";
     }
 
     async function saveRun() {
