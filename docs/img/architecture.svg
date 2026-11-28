@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="935" viewBox="0 0 980 935">
+<defs><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1" fill="#d6dbe4"/></pattern>
+<filter id="sh" x="-5%" y="-10%" width="110%" height="130%"><feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#1a2233" flood-opacity="0.13"/></filter></defs>
+<rect width="980" height="935" fill="#fcfcfd"/><rect width="980" height="935" fill="url(#dots)"/>
+<text x="100.0" y="36" font-size="13" font-weight="500" letter-spacing="1.5" fill="#8792a6" font-family="Roboto, Helvetica, Arial, sans-serif">LIVE PATH</text>
+<path d="M250 120.0 C250 145.0 250 145.0 250 170.0" fill="none" stroke="#4a7bd8" stroke-width="1.6"/>
+<circle cx="250" cy="120.0" r="3.8" fill="#4a7bd8"/><circle cx="250" cy="170.0" r="3.8" fill="#4a7bd8"/>
+<path d="M250 230.0 C250 255.0 250 255.0 250 280.0" fill="none" stroke="#4a7bd8" stroke-width="1.6"/>
+<circle cx="250" cy="230.0" r="3.8" fill="#4a7bd8"/><circle cx="250" cy="280.0" r="3.8" fill="#4a7bd8"/>
+<path d="M250 340.0 C250 365.0 250 365.0 250 390.0" fill="none" stroke="#4a7bd8" stroke-width="1.6"/>
+<circle cx="250" cy="340.0" r="3.8" fill="#4a7bd8"/><circle cx="250" cy="390.0" r="3.8" fill="#4a7bd8"/>
+<path d="M250 450.0 C250 480.0 250 480.0 250 510.0" fill="none" stroke="#4a7bd8" stroke-width="1.6"/>
+<circle cx="250" cy="450.0" r="3.8" fill="#4a7bd8"/><circle cx="250" cy="510.0" r="3.8" fill="#4a7bd8"/>
+<path d="M250 570.0 C250 595.0 250 595.0 250 620.0" fill="none" stroke="#4a7bd8" stroke-width="1.6"/>
+<circle cx="250" cy="570.0" r="3.8" fill="#4a7bd8"/><circle cx="250" cy="620.0" r="3.8" fill="#4a7bd8"/>
+<path d="M250 450.0 C250 480.0 730 480.0 730 510.0" fill="none" stroke="#4a7bd8" stroke-width="1.6"/>
+<circle cx="250" cy="450.0" r="3.8" fill="#4a7bd8"/><circle cx="730" cy="510.0" r="3.8" fill="#4a7bd8"/>
+<path d="M730 570.0 C730 595.0 730 595.0 730 620.0" fill="none" stroke="#4a7bd8" stroke-width="1.6"/>
+<circle cx="730" cy="570.0" r="3.8" fill="#4a7bd8"/><circle cx="730" cy="620.0" r="3.8" fill="#4a7bd8"/>
+<path d="M730 680.0 C730 705.0 730 705.0 730 730.0" fill="none" stroke="#4a7bd8" stroke-width="1.6"/>
+<circle cx="730" cy="680.0" r="3.8" fill="#4a7bd8"/><circle cx="730" cy="730.0" r="3.8" fill="#4a7bd8"/>
+<path d="M730 790.0 C730 815.0 730 815.0 730 840.0" fill="none" stroke="#4a7bd8" stroke-width="1.6"/>
+<circle cx="730" cy="790.0" r="3.8" fill="#4a7bd8"/><circle cx="730" cy="840.0" r="3.8" fill="#4a7bd8"/><g filter="url(#sh)"><rect x="100.0" y="60.0" width="300" height="60" rx="6" fill="#fff" stroke="#e3e8ef"/></g>
+<g transform="translate(116.0,78)"><path d="M12 1 L22 6.5 V17.5 L12 23 L2 17.5 V6.5Z" fill="#5b9bf0"/><path d="M12 1 L22 6.5 L12 12 L2 6.5Z" fill="#8bb8f7"/><path d="M12 12 V23 L2 17.5 V6.5Z" fill="#3f82e0"/></g>
+<text x="154.0" y="87" font-size="16" font-weight="500" fill="#3c4257" font-family="Roboto, Helvetica, Arial, sans-serif">Sensor input</text>
+<text x="154.0" y="106" font-size="12.5" fill="#8792a6" font-family="Roboto, Helvetica, Arial, sans-serif">MEDAQLib API, simulated in the demo</text>
+<g filter="url(#sh)"><rect x="100.0" y="170.0" width="300" height="60" rx="6" fill="#fff" stroke="#d5dbe5"/></g>
+<g transform="translate(116.0,188)"><path d="M1 12 C5 0 9 0 12 12 S19 24 23 12" fill="none" stroke="#f5b400" stroke-width="2.6" stroke-linecap="round"/></g>
+<text x="154.0" y="197" font-size="16" font-weight="500" fill="#3c4257" font-family="Roboto, Helvetica, Arial, sans-serif">measurements</text>
+<text x="154.0" y="216" font-size="12.5" fill="#8792a6" font-family="Roboto, Helvetica, Arial, sans-serif">Type: signal stream</text>
+<g filter="url(#sh)"><rect x="100.0" y="280.0" width="300" height="60" rx="6" fill="#fff" stroke="#e3e8ef"/></g>
+<g transform="translate(116.0,298)"><path d="M12 1 L22 6.5 V17.5 L12 23 L2 17.5 V6.5Z" fill="#5b9bf0"/><path d="M12 1 L22 6.5 L12 12 L2 6.5Z" fill="#8bb8f7"/><path d="M12 12 V23 L2 17.5 V6.5Z" fill="#3f82e0"/></g>
+<text x="154.0" y="307" font-size="16" font-weight="500" fill="#3c4257" font-family="Roboto, Helvetica, Arial, sans-serif">Signal analysis</text>
+<text x="154.0" y="326" font-size="12.5" fill="#8792a6" font-family="Roboto, Helvetica, Arial, sans-serif">Python, NumPy rules + STUMPY</text>
+<g filter="url(#sh)"><rect x="100.0" y="390.0" width="300" height="60" rx="6" fill="#fff" stroke="#d5dbe5"/></g>
+<g transform="translate(116.0,408)"><path d="M7 2L13 12H1Z" fill="none" stroke="#f5b400" stroke-width="2.2" stroke-linejoin="round"/><circle cx="17" cy="17" r="5" fill="none" stroke="#f5b400" stroke-width="2.2"/><rect x="2" y="15" width="8" height="8" rx="1" fill="none" stroke="#f5b400" stroke-width="2.2"/></g>
+<text x="154.0" y="417" font-size="16" font-weight="500" fill="#3c4257" font-family="Roboto, Helvetica, Arial, sans-serif">detections</text>
+<text x="154.0" y="436" font-size="12.5" fill="#8792a6" font-family="Roboto, Helvetica, Arial, sans-serif">Type: events</text>
+<g filter="url(#sh)"><rect x="100.0" y="510.0" width="300" height="60" rx="6" fill="#fff" stroke="#e3e8ef"/></g>
+<g transform="translate(116.0,528)"><path d="M12 1 L22 6.5 V17.5 L12 23 L2 17.5 V6.5Z" fill="#5b9bf0"/><path d="M12 1 L22 6.5 L12 12 L2 6.5Z" fill="#8bb8f7"/><path d="M12 12 V23 L2 17.5 V6.5Z" fill="#3f82e0"/></g>
+<text x="154.0" y="537" font-size="16" font-weight="500" fill="#3c4257" font-family="Roboto, Helvetica, Arial, sans-serif">Live dashboard</text>
+<text x="154.0" y="556" font-size="12.5" fill="#8792a6" font-family="Roboto, Helvetica, Arial, sans-serif">FastAPI + WebSocket, Chart.js</text>
+<g filter="url(#sh)"><rect x="100.0" y="620.0" width="300" height="60" rx="6" fill="#fff" stroke="#d5dbe5"/></g>
+<g transform="translate(116.0,638)"><rect x="2" y="2" width="20" height="20" rx="3" fill="none" stroke="#a855f7" stroke-width="2.2"/><path d="M2 9H22M2 16H22M9 2V22M16 2V22" stroke="#a855f7" stroke-width="1.6"/></g>
+<text x="154.0" y="647" font-size="16" font-weight="500" fill="#3c4257" font-family="Roboto, Helvetica, Arial, sans-serif">timeline and events</text>
+<text x="154.0" y="666" font-size="12.5" fill="#8792a6" font-family="Roboto, Helvetica, Arial, sans-serif">Type: view</text>
+<g filter="url(#sh)"><rect x="580.0" y="510.0" width="300" height="60" rx="6" fill="#fff" stroke="#e3e8ef"/></g>
+<g transform="translate(596.0,528)"><path d="M12 1 L22 6.5 V17.5 L12 23 L2 17.5 V6.5Z" fill="#5b9bf0"/><path d="M12 1 L22 6.5 L12 12 L2 6.5Z" fill="#8bb8f7"/><path d="M12 12 V23 L2 17.5 V6.5Z" fill="#3f82e0"/></g>
+<text x="634.0" y="537" font-size="16" font-weight="500" fill="#3c4257" font-family="Roboto, Helvetica, Arial, sans-serif">Report facts</text>
+<text x="634.0" y="556" font-size="12.5" fill="#8792a6" font-family="Roboto, Helvetica, Arial, sans-serif">Python, numbers from the events</text>
+<g filter="url(#sh)"><rect x="580.0" y="620.0" width="300" height="60" rx="6" fill="#fff" stroke="#d5dbe5"/></g>
+<g transform="translate(596.0,638)"><rect x="2" y="2" width="20" height="20" rx="3" fill="none" stroke="#a855f7" stroke-width="2.2"/><path d="M2 9H22M2 16H22M9 2V22M16 2V22" stroke="#a855f7" stroke-width="1.6"/></g>
+<text x="634.0" y="647" font-size="16" font-weight="500" fill="#3c4257" font-family="Roboto, Helvetica, Arial, sans-serif">facts</text>
+<text x="634.0" y="666" font-size="12.5" fill="#8792a6" font-family="Roboto, Helvetica, Arial, sans-serif">Type: data</text>
+<g filter="url(#sh)"><rect x="580.0" y="730.0" width="300" height="60" rx="6" fill="#fff" stroke="#e3e8ef"/></g>
+<g transform="translate(596.0,748)"><path d="M12 1 L22 6.5 V17.5 L12 23 L2 17.5 V6.5Z" fill="#5b9bf0"/><path d="M12 1 L22 6.5 L12 12 L2 6.5Z" fill="#8bb8f7"/><path d="M12 12 V23 L2 17.5 V6.5Z" fill="#3f82e0"/></g>
+<text x="634.0" y="757" font-size="16" font-weight="500" fill="#3c4257" font-family="Roboto, Helvetica, Arial, sans-serif">AI explanations</text>
+<text x="634.0" y="776" font-size="12.5" fill="#8792a6" font-family="Roboto, Helvetica, Arial, sans-serif">Groq API, from the facts only</text>
+<g filter="url(#sh)"><rect x="580.0" y="840.0" width="300" height="60" rx="6" fill="#fff" stroke="#d5dbe5"/></g>
+<g transform="translate(596.0,858)"><path d="M4 1H15L21 7V23H4Z" fill="#fff" stroke="#a855f7" stroke-width="2.2" stroke-linejoin="round"/><path d="M8 12H17M8 16H17" stroke="#a855f7" stroke-width="2"/></g>
+<text x="634.0" y="867" font-size="16" font-weight="500" fill="#3c4257" font-family="Roboto, Helvetica, Arial, sans-serif">report</text>
+<text x="634.0" y="886" font-size="12.5" fill="#8792a6" font-family="Roboto, Helvetica, Arial, sans-serif">PDF, built with ReportLab</text></svg>
