@@ -9,7 +9,7 @@
 Live signal analysis, a plain-language dashboard and an AI-written report for production sensor data.<br>
 Built for the Micro-Epsilon Hackathon 2026 (Hochschule Landshut).</p>
 
-<p align="center"><img src="docs/img/architecture.svg" alt="SignalSense architecture: live path from sensor input to dashboard and AI report, plus a separate research track" width="900"></p>
+<p align="center"><img src="docs/img/architecture.svg" alt="SignalSense architecture: sensor input, signal analysis, live dashboard and AI report" width="900"></p>
 
 ## What it does
 
