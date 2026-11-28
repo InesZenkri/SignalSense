@@ -17,6 +17,7 @@ import stumpy
 
 import detector
 import overview
+import report
 
 USE_MOCK = os.getenv("USE_MOCK", "1") == "1"
 if USE_MOCK:
@@ -238,6 +239,7 @@ async def sensor_stream_loop():
             "mode": "MOCK" if USE_MOCK else "HARDWARE",
         }
         log_row = {k: v for k, v in payload.items() if k != "samples"}
+        log_row["ts"] = now
         run_log.append(log_row)
 
         for ws in list(clients):
@@ -380,6 +382,21 @@ def export_run_csv():
           "Content-Disposition": "attachment; filename=ablauf_protokoll.csv"
       },
   )
+
+
+@app.get("/api/report.pdf")
+def report_pdf(hours: int = 24):
+  """PDF report of the last hours (1 to 168)."""
+  hours = max(1, min(hours, overview.KEEP_HOURS - 1))
+  now = time.time()
+  events = ([active_fault] if active_fault else []) + fault_history
+  facts = report.build_facts(now, hours, events, run_log, recorder.seconds,
+                             (MACHINE_ID, SENSOR_ID), TARGET, TOLERANCE, UNIT,
+                             active_fault["id"] if active_fault else None)
+  narr, note = report.narrative(facts)
+  pdf = report.render_pdf(facts, narr, note)
+  return Response(content=pdf, media_type="application/pdf", headers={
+      "Content-Disposition": "attachment; filename=messbericht.pdf"})
 
 
 @app.get("/api/faults")
