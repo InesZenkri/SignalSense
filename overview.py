@@ -8,13 +8,13 @@ At start the past hours can be pre-filled with simulated history, so the
 overview is not empty in a short demo. Pre-filled entries are marked.
 """
 import collections
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import numpy as np
 
 CATEGORIES = ["Normal", "Normal toleriert", "Fehlermuster", "Unknown", "Störung"]
 SEVERITY = {c: i for i, c in enumerate(CATEGORIES)}
-KEEP_HOURS = 25
+KEEP_HOURS = 7 * 24 + 1
 
 
 def fmt(ts):
@@ -43,28 +43,36 @@ class StateRecorder:
     self._in_tol.append(in_tol_share)
 
   # --- demo history ---
-  def prefill(self, now, hours, fault_names, rng=None, first_id=1, periodic=None):
-    """Simulated past: mostly normal, a random fault every few minutes, plus
-    one pattern that comes back regularly (to show off the rhythm clock).
+  def prefill(self, now, hours, fault_names, rng=None, first_id=1):
+    """Simulated past: mostly normal, random faults every few minutes, plus
+    some patterns with their own rhythm (to show off the rhythm clock):
+      Vibration     every 2 h at about :37
+      Offset        shortly after each shift change (6, 14, 22 Uhr)
+      Thermal Drift every afternoon at about 14:30 (hall gets warm)
     Returns the matching event entries (oldest first)."""
     rng = rng or np.random.default_rng(7)
-    periodic = periodic or {"label": "Vibration", "every_s": 2 * 3600, "jitter_s": 150,
-                            "dur_s": (180, 420), "offset_s": 37 * 60}
     start, end = int(now - hours * 3600), int(now) - 1
     states = {}  # sec -> (category, in_tol)
     plan = []    # (start, dur, category, label)
 
-    # regular pattern: every_s, at a fixed position in the cycle (+ jitter)
-    first = start - start % periodic["every_s"] + periodic["offset_s"]
-    t = first
-    while t < end:
-      st = int(t + rng.uniform(-periodic["jitter_s"], periodic["jitter_s"]))
-      if st >= start:
-        plan.append((st, int(rng.uniform(*periodic["dur_s"])), "Fehlermuster", periodic["label"]))
-      t += periodic["every_s"]
+    def add_regular(label, times_of_day_s, jitter_s, dur_s):
+      """times_of_day_s: seconds after local midnight; repeated every day."""
+      day0 = datetime.fromtimestamp(start).replace(hour=0, minute=0, second=0, microsecond=0)
+      day = day0.timestamp()
+      while day < end:
+        for tod in times_of_day_s:
+          st = int(day + tod + rng.uniform(-jitter_s, jitter_s))
+          if start <= st < end:
+            plan.append((st, int(rng.uniform(*dur_s)), "Fehlermuster", label))
+        day = (datetime.fromtimestamp(day) + timedelta(days=1)).timestamp()
+
+    add_regular("Vibration", [h * 3600 + 37 * 60 for h in range(0, 24, 2)], 150, (180, 420))
+    add_regular("Offset", [h * 3600 + 6 * 60 for h in (6, 14, 22)], 120, (60, 240))
+    add_regular("Thermal Drift", [14 * 3600 + 30 * 60], 600, (300, 900))
+    regular = {"Vibration", "Offset", "Thermal Drift"}
 
     # random faults in between
-    others = [n for n in fault_names if n != periodic["label"]]
+    others = [n for n in fault_names if n not in regular]
     sec = start
     while sec < end:
       sec += int(rng.uniform(240, 900))
@@ -160,7 +168,8 @@ def rhythm(now, events, label, cycle_min):
   """Occurrences of one pattern for the rhythm clock, plus a plain check
   whether it comes back regularly. No cause, only the timing."""
   cycle_s = cycle_min * 60
-  hours = min(24.0, cycle_min * 24 / 60)  # at most 24 rings
+  # at most 24 rings; the daily cycle shows the whole week (7 rings)
+  hours = 7 * 24.0 if cycle_min >= 1440 else min(24.0, cycle_min * 24 / 60)
   since = now - hours * 3600
   occ = sorted((e for e in events if e["start_ts"] >= since and matches(e, label)),
                key=lambda e: e["start_ts"])

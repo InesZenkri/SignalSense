@@ -556,7 +556,7 @@
         if (n > 1) svg += `<text x="${g.x.toFixed(1)}" y="${(g.y + 4).toFixed(1)}" fill="#0f172a" font-size="11" font-weight="800" text-anchor="middle" pointer-events="none">${n}</text>`;
       }
       svg += `<text x="${C}" y="${C - 2}" fill="#f8fafc" font-size="26" font-weight="800" text-anchor="middle">${r.points.filter(p => ring(p.ts) < rings).length}</text>
-              <text x="${C}" y="${C + 16}" fill="#94a3b8" font-size="11" text-anchor="middle">× in ${r.hours >= 1 ? r.hours + " h" : Math.round(r.hours * 60) + " min"}</text>`;
+              <text x="${C}" y="${C + 16}" fill="#94a3b8" font-size="11" text-anchor="middle">× in ${r.hours >= 48 ? Math.round(r.hours / 24) + " Tagen" : r.hours >= 1 ? r.hours + " h" : Math.round(r.hours * 60) + " min"}</text>`;
       document.getElementById("rhythm").innerHTML = svg;
 
       document.getElementById("rhythmTitle").textContent = pattern === "Alle" ? "Alle Muster" : pattern;
