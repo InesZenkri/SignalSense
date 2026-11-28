@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Micro-Epsilon Monitor</title>
+  <script src="chart.umd.min.js"></script>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --line: #334155; --muted: #94a3b8; --text: #f8fafc; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; }
+    .top { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
+    h1 { font-size: 1.4rem; margin: 0; flex: 1; }
+    h1 small { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
+    .chip { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; font-size: 0.9rem; color: #cbd5e1; }
+    select { background: var(--bg); color: var(--text); border: 1px solid #475569; padding: 5px 8px; border-radius: 6px; font-size: 0.9rem; }
+    .section { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 16px 0 8px;
+               display: flex; justify-content: space-between; align-items: center; }
+    .range button { text-transform: none; letter-spacing: 0; margin-left: 4px; }
+    .range button.on { background: #38bdf8; color: var(--bg); }
+    .row { display: grid; gap: 12px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+    .kpi .l { font-size: 0.8rem; color: var(--muted); }
+    .kpi .v { font-size: 1.8rem; font-weight: 800; margin-top: 4px; }
+    .kpi .s { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .lg { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; margin: 5px 0; white-space: nowrap; }
+    .lg span { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+    .lg b { margin-left: auto; padding-left: 10px; }
+    .bar { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; margin: 7px 0; }
+    .bar .n { width: 120px; } .bar .b { height: 12px; background: #ec4899; border-radius: 3px; } .bar .c { color: var(--muted); }
+    .sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    td.reason { color: #cbd5e1; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; color: var(--bg); white-space: nowrap; }
+    .detect { display: flex; gap: 18px; align-items: center; background: var(--card); border: 1px solid var(--line);
+              border-left: 10px solid var(--cat, #22c55e); border-radius: 10px; padding: 12px 18px; }
+    .detect .cat { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+    .detect .name { font-size: 1.7rem; font-weight: 800; color: var(--cat, #22c55e); white-space: nowrap; }
+    .detect .reason { font-size: 1rem; color: #e2e8f0; }
+    .detect.blink { animation: blink 1s infinite; }
+    @keyframes blink { 50% { background: #450a0a; } }
+    .chart-box { position: relative; height: 290px; }
+    .detect.slim { padding: 6px 12px; gap: 12px; border-width: 0 0 0 6px; margin-bottom: 6px; flex-wrap: wrap; }
+    .detect.slim .name { font-size: 1.25rem; }
+    .detect.slim .reason { font-size: 0.9rem; }
+    .glance .kpi .v { font-size: 1.6rem; }
+    #segInfo { font-size: 0.9rem; color: #e2e8f0; margin-top: 8px; min-height: 1.3em; }
+    button { background: var(--line); color: white; border: none; padding: 7px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
+    button.active { background: #22c55e; color: var(--bg); }
+    button.primary { background: #3b82f6; } button.danger { background: #ef4444; } button.ai { background: #8b5cf6; }
+    button.sim { background: #be185d; }
+    button.sim.on { background: #f472b6; color: var(--bg); box-shadow: 0 0 0 2px #fbcfe8; }
+    button.random.on { background: #0ea5e9; color: var(--bg); }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+    details.demo { border: 1px dashed #475569; border-radius: 8px; padding: 8px 12px; margin-top: 14px; }
+    details.demo summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
+    .sim-badge { font-size: 0.85rem; color: #f9a8d4; }
+    #aiOutput { white-space: pre-wrap; color: #e2e8f0; margin-top: 8px; line-height: 1.5; font-size: 0.9rem; }
+    .big-ampel { font-size: 3rem; font-weight: 900; }
+    /* Rollen: Elemente mit data-roles sind nur für diese Rollen sichtbar */
+    body[data-role="band"] [data-roles]:not([data-roles~="band"]),
+    body[data-role="tech"] [data-roles]:not([data-roles~="tech"]),
+    body[data-role="lead"] [data-roles]:not([data-roles~="lead"]) { display: none !important; }
+    .finding { font-size: 1.15rem; font-weight: 700; margin: 4px 0 10px; }
+    .finding.regular { color: #38bdf8; }
+    .explain { font-size: 0.9rem; color: #cbd5e1; line-height: 1.45; }
+    .occ { max-height: 190px; overflow-y: auto; }
+    #rhythm .dot { cursor: default; }
+    @keyframes pulse { 0% { r: 5; opacity: 1; } 100% { r: 14; opacity: 0; } }
+    #rhythm .pulse { animation: pulse 1.4s infinite; }
+    @media (max-width: 900px) { .row { grid-template-columns: 1fr !important; } }
+  </style>
+</head>
+<body data-role="tech">
+  <div class="top" style="margin-bottom:0">
+    <h1>Micro-Epsilon Monitor <small id="idBadge"></small></h1>
+    <div class="chip" id="roomChip">🌡️ -- °C · 💧 -- %</div>
+    <div class="chip">Rolle:
+      <select id="roleSelect" onchange="setRole(this.value)">
+        <option value="band">Bandmitarbeiter</option>
+        <option value="tech" selected>Techniker</option>
+        <option value="lead">Bereichsleiter</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Bandmitarbeiter: nur Ampel -->
+  <div class="card" data-roles="band" style="margin-top:10px; text-align:center; padding:18px">
+    <div class="sub">Folie in Ordnung?</div>
+    <div class="big-ampel" id="bandAmpel">--</div>
+    <div style="font-size:1.3rem; margin-top:6px">Aktuelle Dicke: <b id="bandValue">--</b> µm</div>
+  </div>
+
+  <!-- 1. DAS BAND (live) -->
+  <div class="card" style="margin-top:10px" data-roles="tech band">
+    <div class="detect slim" id="detectBox">
+      <span class="cat" id="detectCat">Erkennung</span>
+      <span class="name" id="detectName">Warte auf Daten …</span>
+      <span class="reason" id="detectReason"></span>
+      <span class="sim-badge" id="simBadge" style="margin-left:auto"></span>
+    </div>
+    <div class="chart-box"><canvas id="liveChart"></canvas></div>
+    <div id="segInfo" data-roles="tech">Tipp: Auf einen markierten Abschnitt klicken, um die Begründung zu sehen.</div>
+  </div>
+
+  <!-- 2. AUF EINEN BLICK -->
+  <div class="row glance" style="grid-template-columns: 1fr 1.25fr 1.6fr; margin-top: 12px" data-roles="tech lead">
+    <div class="card kpi"><div class="l">Letzte Störung</div><div class="v" id="kDist" style="color:#ef4444">--</div><div class="s" id="kDistS"></div>
+      <div style="display:none"><span id="kNow"></span><span id="kNowSince"></span><span id="kTol"></span><span id="kTolS"></span></div>
+    </div>
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center">
+        <span class="sub" style="margin:0">Anteil der Zeit</span>
+        <span class="range">
+          <button data-min="5" onclick="setRange(5)">5 min</button>
+          <button data-min="60" class="on" onclick="setRange(60)">1 h</button>
+          <button data-min="480" onclick="setRange(480)">Schicht</button>
+        </span>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center; margin-top:6px">
+        <svg id="donut" viewBox="0 0 200 200" width="150" height="150"></svg>
+        <div style="flex:1" id="legend"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap">
+        <span class="sub" style="margin:0">Rhythmus-Uhr</span>
+        <span class="sub" style="margin:0">
+          <select id="patternSelect" onchange="setPattern(this.value)"></select>
+          <select id="cycleSelect" onchange="setCycle(+this.value)">
+            <option value="1">Zyklus 1 min</option>
+            <option value="10">Zyklus 10 min</option>
+            <option value="60">Zyklus 1 h</option>
+            <option value="120" selected>Zyklus 2 h</option>
+            <option value="480">Zyklus Schicht</option>
+            <option value="1440">Zyklus 24 h</option>
+          </select></span>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center">
+        <svg id="rhythm" viewBox="-20 0 440 400" style="width:290px; height:250px; flex:none"></svg>
+        <div>
+          <div class="finding" id="rhythmFinding" style="font-size:1.2rem; white-space:nowrap"></div>
+        </div>
+      </div>
+      <div style="display:none"><b id="rhythmTitle"></b><span id="rhythmHours"></span><div id="patternExplain"></div><table id="occTable"></table></div>
+    </div>
+  </div>
+
+  <!-- 3. WEITERE INFOS (unten) -->
+  <div class="section" data-roles="tech lead" style="margin-top:28px"><span>Weitere Infos</span></div>
+  <div class="row" data-roles="tech lead">
+    <div class="card kpi"><div class="l" id="kEventsL">Ereignisse letzte Stunde</div><div class="v" id="kEvents">--</div><div class="s" id="kEventsS"></div></div>
+  </div>
+  <div class="card" style="margin-top:12px" data-roles="tech lead">
+    <div class="sub" id="timelineTitle">Zustandsverlauf letzte Stunde</div>
+    <svg id="timeline" viewBox="0 0 1000 52" width="100%" preserveAspectRatio="none" style="height:52px"></svg>
+    <div style="display:grid; grid-template-columns: 1fr 1.3fr; gap:16px; margin-top: 8px">
+      <div><div class="sub">Häufigste Muster</div><div id="topPatterns"></div></div>
+      <div><div class="sub">Letzte Ereignisse</div><table id="lastEvents"></table></div>
+    </div>
+  </div>
+
+  <!-- DETAILS (Techniker) -->
+  <div class="section" data-roles="tech"><span>Details</span></div>
+  <div class="row" style="grid-template-columns: repeat(4, 1fr)" data-roles="tech">
+    <div class="card kpi"><div class="l">Foliendicke (<span class="unit">µm</span>)</div><div class="v" id="distVal">--</div></div>
+    <div class="card kpi"><div class="l">Peak-to-Peak (<span class="unit">µm</span>)</div><div class="v" id="ptpVal">--</div></div>
+    <span id="mpVal" style="display:none"></span>
+    <div class="card kpi"><div class="l">Maschinenzustand</div><div class="v" id="stateVal">läuft</div></div>
+    <div class="card kpi"><div class="l">Betriebszeit (s)</div><div class="v" id="opTimeVal">0.0</div></div>
+  </div>
+  <div class="controls" data-roles="tech">
+    <span style="color:var(--muted); font-size:0.9rem;">Zustand:</span>
+    <button id="btn-läuft" class="active" onclick="setState('läuft')">Läuft</button>
+    <button id="btn-steht" onclick="setState('steht')">Steht</button>
+    <button id="btn-rüstet" onclick="setState('rüstet')">Rüstet</button>
+    <span style="margin-left:10px;"></span>
+    <button id="btn-sensor-toggle" class="danger" onclick="toggleSensor()">Sensor stoppen</button>
+    <button class="primary" onclick="saveRun()">Ablauf speichern (CSV)</button>
+    <button class="ai" onclick="runSummary()">STUMPY-Auswertung</button>
+  </div>
+  <div class="card" data-roles="tech">
+    <div id="aiOutput" style="color:var(--muted); margin-top:0">Klicke auf "STUMPY-Auswertung", um die erkannten Abschnitte zusammenzufassen.</div>
+  </div>
+  <div class="card" style="margin-top:12px" data-roles="tech">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong>Störungsprotokoll</strong>
+      <div>
+        <label style="font-size:0.85rem; color:var(--muted);">Filter Label: </label>
+        <select id="labelFilter" onchange="loadFaults()"></select>
+      </div>
+    </div>
+    <div style="max-height: 420px; overflow-y: auto; margin-top: 8px">
+    <table>
+      <thead><tr><th>#</th><th>Beginn</th><th>Ende</th><th>Dauer</th><th>Kategorie</th><th>Muster</th><th>Begründung</th><th>Max STUMPY</th></tr></thead>
+      <tbody id="faultTableBody"></tbody>
+    </table>
+    </div>
+  </div>
+
+  <details class="demo" id="demoBox">
+    <summary>Demo-Steuerung: Fehler auslösen · Zufallsstörungen an/aus</summary>
+    <div class="controls" id="simControls">
+      <span id="simButtons" class="controls" style="margin:0"></span>
+      <button class="random" id="btn-random" onclick="toggleRandom()">Zufallsstörungen: aus</button>
+    </div>
+    <div style="font-size:0.8rem; color:var(--muted)">Ein Klick startet den Fehler, ein zweiter Klick stoppt ihn. Spike ist immer ein einzelner Zacken. Die Erkennung weiß nicht, welcher Knopf gedrückt wurde.</div>
+  </details>
+
+  <script>
+    // ---------- Farben, Rollen ----------
+    const CAT = {
+      "Normal": { color: "#22c55e", icon: "●" },
+      "Normal toleriert": { color: "#eab308", icon: "●" },
+      "Fehlermuster": { color: "#ec4899", icon: "●" },
+      "Unknown": { color: "#a855f7", icon: "●" },
+      "Störung": { color: "#ef4444", icon: "●" },
+      "Pausiert": { color: "#94a3b8", icon: "●" },
+    };
+    const ORDER = ["Normal", "Normal toleriert", "Fehlermuster", "Unknown", "Störung"];
+    const LABELS = ["Vibration", "Spike", "Thermal Drift", "Offset", "Excessive Noise", "Coating Defect", "Unknown"];
+    const WINDOW_S = 60;
+
+    function setRole(role) {
+      document.body.dataset.role = role;
+      try { history.replaceState(null, "", "#" + role); } catch (e) {}
+      chart.resize();
+    }
+
+    const fmtDur = s => s < 60 ? `${Math.round(s)} s` : (s < 3600 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`);
+    const rangeName = m => m === 5 ? "letzte 5 min" : (m === 60 ? "letzte Stunde" : "Schicht (8 h)");
+
+    // ---------- Live-Chart mit markierten Abschnitten ----------
+    let segments = [];
+    const segmentPlugin = {
+      id: "segments",
+      beforeDatasetsDraw(c) {
+        const { ctx, chartArea: a, scales: { x } } = c;
+        ctx.save();
+        for (const s of segments) {
+          const col = matchesPattern(s) ? (CAT[s.category] || CAT["Unknown"]).color : "#64748b";
+          let x0 = x.getPixelForValue(s.start_x), x1 = x.getPixelForValue(s.end_x);
+          if (x1 < a.left || x0 > a.right) continue;
+          x0 = Math.max(x0, a.left); x1 = Math.min(Math.max(x1, x0 + 3), a.right);
+          ctx.globalAlpha = 0.18; ctx.fillStyle = col; ctx.fillRect(x0, a.top, x1 - x0, a.bottom - a.top);
+          ctx.globalAlpha = 1; ctx.strokeStyle = col; ctx.setLineDash([4, 3]); ctx.lineWidth = 1;
+          for (const xv of s.open ? [x0] : [x0, x1]) { ctx.beginPath(); ctx.moveTo(xv, a.top - 4); ctx.lineTo(xv, a.bottom); ctx.stroke(); }
+          ctx.setLineDash([]); ctx.fillStyle = col; ctx.font = "bold 13px system-ui"; ctx.textAlign = "center";
+          const label = s.category === "Störung" ? "Störung (Unknown)" : s.label;
+          ctx.fillText(label, Math.min(Math.max((x0 + x1) / 2, a.left + 40), a.right - 40), a.top - 8);
+        }
+        ctx.restore();
+      }
+    };
+    const band = (color, dash) => ({ data: [], borderColor: color, borderWidth: 1, borderDash: dash, pointRadius: 0 });
+    const chart = new Chart(document.getElementById("liveChart").getContext("2d"), {
+      type: "line",
+      data: { datasets: [
+        { label: "Messwert", data: [], borderColor: "#38bdf8", borderWidth: 1.2, pointRadius: 0, tension: 0 },
+        { label: "Obere Grenze", ...band("#ef4444", [6, 4]) },
+        { label: "Soll", ...band("#22c55e", [2, 4]) },
+        { label: "Untere Grenze", ...band("#ef4444", [6, 4]) },
+      ] },
+      options: {
+        animation: false, responsive: true, maintainAspectRatio: false, parsing: false, normalized: true,
+        layout: { padding: { top: 24 } },
+        plugins: { legend: { display: false }, tooltip: { enabled: false } },
+        scales: {
+          x: { type: "linear", ticks: { color: "#94a3b8", callback: function (v) { return `-${Math.round(this.max - v)} s`; } }, grid: { color: "#1e293b" } },
+          y: { min: 135, max: 170, grid: { color: "#334155" }, ticks: { color: "#cbd5e1" } }
+        },
+        onClick: (evt) => {
+          const x = chart.scales.x.getValueForPixel(evt.x);
+          const s = segments.find(s => x >= s.start_x - 0.3 && x <= s.end_x + 0.3);
+          const info = document.getElementById("segInfo");
+          info.textContent = s ? `${(CAT[s.category] || {}).icon || ""} ${s.label} · ab ${s.start_str} · ${s.open ? "läuft noch" : fmtDur(s.duration_s)} · ${s.reason}`
+                               : "Normaler Abschnitt, kein Muster erkannt.";
+        }
+      },
+      plugins: [segmentPlugin]
+    });
+
+    let pendingDraw = false;
+    function updateChart(d) {
+      const line = chart.data.datasets[0].data;
+      for (const [x, y] of d.samples) line.push({ x, y });
+      if (!line.length) return;
+      const xMax = d.now_x, xMin = xMax - WINDOW_S;
+      while (line.length && line[0].x < xMin) line.shift();
+      segments = d.segments || [];
+      chart.options.scales.x.min = xMin;
+      chart.options.scales.x.max = xMax;
+      if (d.unit === "µm") {
+        [d.target + d.tolerance, d.target, d.target - d.tolerance].forEach((v, i) => {
+          chart.data.datasets[i + 1].data = [{ x: xMin, y: v }, { x: xMax, y: v }];
+        });
+      } else {
+        delete chart.options.scales.y.min; delete chart.options.scales.y.max;
+      }
+      if (!pendingDraw) { pendingDraw = true; requestAnimationFrame(() => { chart.update("none"); pendingDraw = false; }); }
+    }
+
+    // ---------- Live-Daten ----------
+    let lastFaultKey = null;
+    function connect() {
+      const ws = new WebSocket(`ws://${location.host}/ws`);
+      ws.onclose = () => setTimeout(connect, 1500);
+      ws.onmessage = (event) => {
+        const d = JSON.parse(event.data);
+        document.getElementById("idBadge").textContent = `${d.machine_id} · ${d.sensor_id} · ${d.mode}`;
+        const dec = d.unit === "µm" ? 1 : 4;
+        document.getElementById("distVal").textContent = d.value.toFixed(dec);
+        document.querySelectorAll(".unit").forEach(e => e.textContent = d.unit);
+        document.getElementById("ptpVal").textContent = d.peak_to_peak.toFixed(dec);
+        document.getElementById("mpVal").textContent = d.mp_score.toFixed(2);
+        document.getElementById("stateVal").textContent = d.machine_state;
+        document.getElementById("opTimeVal").textContent = d.operating_seconds.toFixed(1);
+        if (d.room) document.getElementById("roomChip").textContent = `🌡️ Halle ${d.room.temp_c.toFixed(1)} °C · 💧 ${d.room.humidity.toFixed(0)} %`;
+
+        document.getElementById("simBadge").textContent = d.simulated
+          ? `Simulator: ${d.simulated.name}` + (d.simulated.remaining_s != null ? ` (noch ${d.simulated.remaining_s} s)` : " (bis erneuter Klick)") : "";
+        document.querySelectorAll("button.sim").forEach(b => b.classList.toggle("on", !!d.simulated && b.dataset.kind === d.simulated.kind));
+        const rb = document.getElementById("btn-random");
+        rb.classList.toggle("on", d.auto_random);
+        rb.textContent = "Zufallsstörungen: " + (d.auto_random ? "an" : "aus");
+
+        showDetection(d.detection, d.state_since_s);
+        const inTol = d.unit !== "µm" || Math.abs(d.value - d.target) <= d.tolerance;
+        const amp = document.getElementById("bandAmpel");
+        const bad = ["Störung"].includes(d.detection.category) || !inTol;
+        amp.textContent = bad ? "● NEIN" : (d.defect ? "● PRÜFEN" : "● JA");
+        amp.style.color = bad ? "#ef4444" : (d.defect ? "#eab308" : "#22c55e");
+        document.getElementById("bandValue").textContent = d.value.toFixed(1);
+
+        updateChart(d);
+        const key = d.fault_count + "/" + d.active_fault_id;
+        if (key !== lastFaultKey) { lastFaultKey = key; loadFaults(); }
+      };
+    }
+
+    function showDetection(det, sinceS) {
+      const c = CAT[det.category] || CAT["Unknown"];
+      const box = document.getElementById("detectBox");
+      box.style.setProperty("--cat", c.color);
+      box.classList.toggle("blink", det.category === "Störung");
+      document.getElementById("detectCat").innerHTML = `<span style="color:${c.color}">●</span> ${det.category}`;
+      document.getElementById("detectName").textContent = det.label;
+      document.getElementById("detectReason").textContent = det.reason;
+      const now = document.getElementById("kNow");
+      now.textContent = `${c.icon} ${det.category === "Fehlermuster" ? det.label : det.category}`;
+      now.style.color = c.color;
+      document.getElementById("kNowSince").textContent = sinceS != null ? `seit ${fmtDur(sinceS)}` : "";
+    }
+
+    // ---------- Überblick ----------
+    let rangeMin = 60;
+    function setRange(m) {
+      rangeMin = m;
+      document.querySelectorAll(".range button").forEach(b => b.classList.toggle("on", +b.dataset.min === m));
+      loadOverview();
+    }
+
+    function drawDonut(shares, notNormal) {
+      const R = 70, C = 2 * Math.PI * R;
+      let off = 0, parts = "";
+      for (const k of ORDER) {
+        const p = shares[k] || 0;
+        if (p <= 0) continue;
+        parts += `<circle cx="100" cy="100" r="${R}" fill="none" stroke="${CAT[k].color}" stroke-width="28"
+                   stroke-dasharray="${(C * p / 100).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"/>`;
+        off += C * p / 100;
+      }
+      document.getElementById("donut").innerHTML =
+        `<g transform="rotate(-90 100 100)">${parts}</g>
+         <text x="100" y="100" text-anchor="middle" fill="#f8fafc" font-size="30" font-weight="800">${notNormal.toFixed(0)} %</text>
+         <text x="100" y="122" text-anchor="middle" fill="#94a3b8" font-size="12">nicht normal</text>`;
+      document.getElementById("legend").innerHTML = ORDER.map(k =>
+        `<div class="lg"><span style="background:${CAT[k].color}"></span>${k}<b>${(shares[k] || 0).toFixed(1)} %</b></div>`).join("");
+    }
+
+    function drawTimeline(tl, minutes) {
+      const n = tl.length, w = 1000 / n;
+      let svg = "";
+      tl.forEach((c, i) => {
+        svg += `<rect x="${(i * w).toFixed(2)}" y="2" width="${(w + 0.6).toFixed(2)}" height="30" fill="${c ? CAT[c].color : "#1e293b"}"/>`;
+      });
+      const step = minutes <= 5 ? 1 : (minutes <= 60 ? 10 : 60);
+      for (let m = 0; m <= minutes; m += step) {
+        const x = Math.min(Math.max((m / minutes) * 1000, 20), 975);
+        const label = m === minutes ? "jetzt" : (minutes > 60 ? `-${(minutes - m) / 60} h` : `-${minutes - m} min`);
+        svg += `<text x="${x}" y="48" fill="#94a3b8" font-size="11" text-anchor="middle">${label}</text>`;
+      }
+      document.getElementById("timeline").innerHTML = svg;
+    }
+
+    async function loadOverview() {
+      let o;
+      try { o = await (await fetch(`/api/overview?minutes=${rangeMin}`)).json(); } catch (e) { return; }
+      const rn = rangeName(rangeMin);
+      document.getElementById("kEventsL").textContent = `Ereignisse ${rn}`;
+      document.getElementById("timelineTitle").textContent = `Zustandsverlauf ${rn}`;
+      document.getElementById("kEvents").textContent = o.events_total;
+      const bc = o.events_by_category;
+      document.getElementById("kEventsS").textContent =
+        `${bc["Fehlermuster"] || 0} Fehlermuster · ${bc["Unknown"] || 0} Unknown · ${bc["Störung"] || 0} Störung`;
+      if (o.last_disturbance) {
+        document.getElementById("kDist").textContent = `vor ${fmtDur(o.last_disturbance.ago_s)}`;
+        document.getElementById("kDistS").textContent = `um ${o.last_disturbance.start_str} · Dauer ${fmtDur(o.last_disturbance.duration_s)}`;
+      } else {
+        document.getElementById("kDist").textContent = "keine";
+        document.getElementById("kDistS").textContent = "";
+      }
+      const tol = document.getElementById("kTol");
+      tol.textContent = `${o.in_tolerance.toFixed(1)} %`;
+      tol.style.color = o.in_tolerance >= 98 ? "#22c55e" : (o.in_tolerance >= 95 ? "#eab308" : "#ef4444");
+      document.getElementById("kTolS").textContent = `Messwerte in 145–155 µm, ${rn}`;
+      drawDonut(o.shares, o.not_normal);
+      drawTimeline(o.timeline, o.minutes);
+      const max = Math.max(1, ...o.top_patterns.map(p => p[1]));
+      document.getElementById("topPatterns").innerHTML = o.top_patterns.length ? o.top_patterns.map(([n, c]) =>
+        `<div class="bar"><span class="n">${n}</span><span class="b" style="width:${Math.round(130 * c / max)}px"></span><span class="c">${c}×</span></div>`).join("")
+        : `<div class="sub">keine</div>`;
+      document.getElementById("lastEvents").innerHTML = o.last_events.map(e => {
+        const c = CAT[e.category] || CAT["Unknown"];
+        return `<tr><td>${e.start_str.slice(0, 5)}</td><td><span class="pill" style="background:${c.color}">${e.category}</span></td>
+                <td>${e.label} · ${fmtDur(e.duration_s)}</td></tr>`;
+      }).join("") || `<tr><td class="sub">keine</td></tr>`;
+    }
+
+    // ---------- Steuerung (vom Teamkollegen übernommen) ----------
+    async function setState(state) {
+      await fetch(`/api/state/${state}`, { method: "POST" });
+      ["läuft", "steht", "rüstet"].forEach(s => {
+        document.getElementById(`btn-${s}`).className = (s === state) ? "active" : "";
+      });
+    }
+
+    async function toggleSensor() {
+      const res = await fetch("/api/sensor/toggle", { method: "POST" });
+      const data = await res.json();
+      const btn = document.getElementById("btn-sensor-toggle");
+      btn.textContent = data.sensor_running ? "Sensor stoppen" : "Sensor starten";
+      btn.className = data.sensor_running ? "danger" : "active";
+    }
+
+    async function saveRun() {
+      if (window.pywebview && window.pywebview.api) {
+        const res = await window.pywebview.api.save_csv();
+        if (res.status === "saved") alert("Gespeichert unter: " + res.path);
+      } else {
+        window.location.href = "/api/export";
+      }
+    }
+
+    async function runSummary() {
+      const out = document.getElementById("aiOutput");
+      out.textContent = "Berechne Auswertung...";
+      const res = await fetch("/api/ai/analyze", { method: "POST" });
+      out.textContent = (await res.json()).analysis;
+    }
+
+    // ---------- Demo-Steuerung ----------
+    async function loadSimButtons() {
+      try {
+        const types = await (await fetch("/api/simulate/types")).json();
+        if (!types.length) { document.getElementById("demoBox").style.display = "none"; return; }
+        document.getElementById("simButtons").innerHTML = types.map(t =>
+          `<button class="sim" data-kind="${t.kind}" onclick="simulate('${t.kind}')">${t.name}</button>`).join("");
+      } catch (e) { console.log("simulate types", e); }
+    }
+    async function simulate(kind) { await fetch(`/api/simulate/${kind}`, { method: "POST" }); }
+    async function toggleRandom() { await fetch("/api/simulate/random", { method: "POST" }); }
+
+    // ---------- Fehlerbild-Auswahl + Rhythmus-Uhr ----------
+    const EXPLAIN = {
+      "Alle": "Alle erkannten Abschnitte außer Normal. Wähle oben ein Fehlerbild, um nur ein Muster zu sehen.",
+      "Vibration": "Die Linie zittert gleichmäßig hin und her (klare Frequenz im Signal, z. B. 25 Hz). Typisch betroffen: Maschine.",
+      "Spike": "Ein einzelner, sehr kurzer Zacken (wenige ms), danach wieder normal. Typisch betroffen: Messung/Sensor.",
+      "Thermal Drift": "Die Linie kriecht langsam und gleichmäßig nach oben, ohne Sprung. Typisch betroffen: Sensor/Umgebung (Wärme).",
+      "Offset": "Die Linie springt einmal und bleibt auf dem neuen Wert. Typisch betroffen: Sensor.",
+      "Excessive Noise": "Die Linie wird unruhig und zappelig, ohne erkennbares Muster. Typisch betroffen: Sensor/Kabel.",
+      "Coating Defect": "Die Dicke fällt unter die Grenze von 145 µm. Typisch betroffen: Produkt (Folie zu dünn).",
+      "Unknown": "Sieht anders aus als normal, passt aber zu keinem bekannten Muster.",
+      "Störung": "Unknown, das länger als 5 Sekunden anhält.",
+    };
+    let pattern = "Alle", cycleMin = 120;
+    function matchesPattern(s) {
+      if (pattern === "Alle") return true;
+      if (pattern === "Störung") return s.category === "Störung";
+      return s.label === pattern;
+    }
+    function fillPatternSelect() {
+      const opts = ["Alle", ...LABELS, "Störung"];
+      document.getElementById("patternSelect").innerHTML =
+        opts.map(o => `<option value="${o}">${o === "Alle" ? "Fehlerbild: alle" : "Fehlerbild: " + o}</option>`).join("");
+    }
+    function setPattern(p) { pattern = p; loadRhythm(); chart.update("none"); }
+    function setCycle(m) { cycleMin = m; loadRhythm(); }
+
+    function cycleLabels(m) {
+      if (m === 1) return ["0 s", "15 s", "30 s", "45 s"];
+      if (m === 10) return ["0 min", "2:30", "5:00", "7:30"];
+      if (m === 60) return [":00", ":15", ":30", ":45"];
+      if (m === 120) return ["gerade Stunde", "+30 min", "+1 h", "+1:30"];
+      if (m === 480) return ["0 / 8 / 16 Uhr", "+2 h", "+4 h", "+6 h"];
+      return ["0 Uhr", "6 Uhr", "12 Uhr", "18 Uhr"];
+    }
+    const fmtClock = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+      return cycleMin > 60 ? `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}` : `Minute ${m}`; };
+
+    async function loadRhythm() {
+      let r;
+      try { r = await (await fetch(`/api/rhythm?label=${encodeURIComponent(pattern)}&cycle=${cycleMin}`)).json(); } catch (e) { return; }
+      const C = 200, R0 = 38, R1 = 150, cyc = r.cycle_min * 60;
+      const rings = Math.floor(r.hours * 60 / r.cycle_min) + 1;
+      const tz = -new Date().getTimezoneOffset() * 60;                    // local time, cycles start at local midnight
+      const phase = ts => ((ts + tz) % cyc) / cyc;                           // 0..1 inside the cycle
+      const ring = ts => Math.floor((r.now + tz) / cyc) - Math.floor((ts + tz) / cyc);  // 0 = current cycle (outer ring)
+      const pos = ts => {
+        const k = ring(ts), rad = R1 - (R1 - R0) * k / Math.max(1, rings - 1 || 1);
+        const a = 2 * Math.PI * phase(ts) - Math.PI / 2;
+        return [C + rad * Math.cos(a), C + rad * Math.sin(a)];
+      };
+      let svg = "";
+      for (let k = 0; k < rings; k++) {
+        const rad = R1 - (R1 - R0) * k / Math.max(1, rings - 1 || 1);
+        svg += `<circle cx="${C}" cy="${C}" r="${rad.toFixed(1)}" fill="none" stroke="#334155" stroke-width="${k === 0 ? 1.5 : 0.6}"/>`;
+      }
+      cycleLabels(r.cycle_min).forEach((t, i) => {
+        const a = i * Math.PI / 2 - Math.PI / 2;
+        svg += `<line x1="${C + R0 * Math.cos(a)}" y1="${C + R0 * Math.sin(a)}" x2="${C + (R1 + 6) * Math.cos(a)}" y2="${C + (R1 + 6) * Math.sin(a)}" stroke="#475569" stroke-dasharray="2 3"/>`;
+        const lx = C + (R1 + 14) * Math.cos(a), ly = C + (R1 + 14) * Math.sin(a) + (i === 0 ? -2 : (i === 2 ? 10 : 4));
+        svg += `<text x="${lx}" y="${ly}" fill="#94a3b8" font-size="11" text-anchor="${i === 1 ? "start" : (i === 3 ? "end" : "middle")}">${t}</text>`;
+      });
+      // "jetzt"-Zeiger
+      const [nx, ny] = pos(r.now);
+      svg += `<line x1="${C}" y1="${C}" x2="${nx}" y2="${ny}" stroke="#38bdf8" stroke-width="1.5"/>`;
+      // Punkte, die (fast) übereinander liegen, zu einem Punkt mit Zahl zusammenfassen
+      const groups = [];
+      for (const p of r.points) {
+        if (ring(p.ts) >= rings) continue;
+        const [x, y] = pos(p.ts);
+        const g = groups.find(g => Math.hypot(g.x - x, g.y - y) < 9);
+        if (g) { g.items.push(p); g.x = (g.x * (g.items.length - 1) + x) / g.items.length; g.y = (g.y * (g.items.length - 1) + y) / g.items.length; }
+        else groups.push({ x, y, items: [p] });
+      }
+      for (const g of groups) {
+        const n = g.items.length, last = g.items[n - 1];
+        const col = (CAT[last.category] || CAT["Unknown"]).color;
+        const live = g.items.some(p => p.live);
+        const rad = n > 1 ? Math.min(13, 7 + 2 * Math.log2(n)) : Math.min(7, 2.5 + Math.log10(1 + last.duration_s) * 1.6);
+        if (g.items.some(p => r.now - p.ts < 30))
+          svg += `<circle class="pulse" cx="${g.x}" cy="${g.y}" r="5" fill="none" stroke="${col}" stroke-width="2"/>`;
+        const tip = g.items.map(p => `${p.label} · ${p.start_str} · ${fmtDur(p.duration_s)}${p.live ? " (live)" : ""}`).join("\n");
+        svg += `<circle class="dot" cx="${g.x.toFixed(1)}" cy="${g.y.toFixed(1)}" r="${rad.toFixed(1)}" fill="${col}" fill-opacity="${live ? 1 : 0.75}" stroke="${live ? "#fff" : "none"}"><title>${tip}</title></circle>`;
+        if (n > 1) svg += `<text x="${g.x.toFixed(1)}" y="${(g.y + 4).toFixed(1)}" fill="#0f172a" font-size="11" font-weight="800" text-anchor="middle" pointer-events="none">${n}</text>`;
+      }
+      svg += `<text x="${C}" y="${C - 2}" fill="#f8fafc" font-size="26" font-weight="800" text-anchor="middle">${r.points.filter(p => ring(p.ts) < rings).length}</text>
+              <text x="${C}" y="${C + 16}" fill="#94a3b8" font-size="11" text-anchor="middle">× in ${r.hours >= 1 ? r.hours + " h" : Math.round(r.hours * 60) + " min"}</text>`;
+      document.getElementById("rhythm").innerHTML = svg;
+
+      document.getElementById("rhythmTitle").textContent = pattern === "Alle" ? "Alle Muster" : pattern;
+      document.getElementById("rhythmHours").textContent = r.hours;
+      const f = r.finding, el = document.getElementById("rhythmFinding");
+      el.className = "finding" + (f.type !== "none" ? " regular" : "");
+      // nur bei regelmäßigem Muster eine kurze Angabe, sonst nichts
+      const approx = sec => sec >= 3600 ? `${Math.round(sec / 1800) / 2} h`.replace(".", ",") : `${Math.round(sec / 60)} min`;
+      el.textContent = f.type === "regular" ? `Abstand: ca. alle ${approx(f.every_s)}` : "";
+      document.getElementById("patternExplain").textContent = EXPLAIN[pattern] || "";
+      document.getElementById("occTable").innerHTML = r.points.slice().reverse().slice(0, 40).map(p => {
+        const c = CAT[p.category] || CAT["Unknown"];
+        return `<tr><td>${p.start_str}</td><td><span class="pill" style="background:${c.color}">${p.label}</span></td>
+                <td>${fmtDur(p.duration_s)}</td><td class="sub">${p.live ? "live" : "Vorgeschichte"}</td></tr>`;
+      }).join("") || `<tr><td class="sub">keine</td></tr>`;
+    }
+
+    // ---------- Störungsprotokoll ----------
+    function fillFilter() {
+      document.getElementById("labelFilter").innerHTML =
+        `<option value="">Alle</option>` + LABELS.map(l => `<option value="${l}">${l}</option>`).join("");
+    }
+    async function loadFaults() {
+      const filter = document.getElementById("labelFilter").value;
+      const faults = (await (await fetch(`/api/faults?label=${encodeURIComponent(filter)}`)).json()).slice(0, 50);
+      document.getElementById("faultTableBody").innerHTML = faults.map(f => {
+        const c = CAT[f.category] || CAT["Unknown"];
+        return `<tr>
+          <td>${f.id}</td><td>${f.start_str}</td><td>${f.end_str || "läuft …"}</td><td>${fmtDur(f.duration_s)}</td>
+          <td><span class="pill" style="background:${c.color}">${f.category}</span></td>
+          <td>${f.label}</td>
+          <td class="reason">${f.reason || ""}</td>
+          <td>${f.max_mp_score ?? "–"}</td></tr>`;
+      }).join("");
+    }
+    async function updateLabel(id, label) {
+      await fetch(`/api/faults/${id}/label`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ label })
+      });
+    }
+
+    // ---------- Start ----------
+    const startRole = (location.hash || "").slice(1);
+    if (["band", "tech", "lead"].includes(startRole)) { document.getElementById("roleSelect").value = startRole; setRole(startRole); }
+    fillFilter();
+    fillPatternSelect();
+    loadRhythm();
+    setInterval(loadRhythm, 3000);
+    loadSimButtons();
+    connect();
+    loadOverview();
+    setInterval(loadOverview, 2000);
+  </script>
+</body>
+</html>
