@@ -58,7 +58,7 @@ next_random_at = None
 
 # --- Overview (overview.py) and room data ---
 recorder = overview.StateRecorder()
-PREFILL_HOURS = 24  # simulated past so the overview is not empty in a demo
+PREFILL_HOURS = 7 * 24  # simulated past so the overview is not empty in a demo
 CHART_WINDOW_S = 60
 state_since = time.time()
 room = {"temp_c": 24.0, "humidity": 41.0}
