@@ -9,6 +9,20 @@
 Live signal analysis, a plain-language dashboard and an AI-written report for production sensor data.<br>
 Built for the Micro-Epsilon Hackathon 2026 (Hochschule Landshut).</p>
 
+## Data is not the same as insight
+
+A sensor produces thousands of measurements, but the signal alone doesn't tell the team which patterns matter or what needs attention.
+
+<p align="center"><img src="docs/img/raw-signal.jpg" alt="Raw sensor signal over 60 seconds with several irregularities" width="900"></p>
+
+SignalSense turns that stream into labelled patterns, highlights unusual behaviour and brings it together in one dashboard, with AI-generated reports to support the next check.
+
+## It started with a vision
+
+Turn raw sensor signals into a clear picture of what's happening on the production line, and help the team decide what to check next.
+
+<p align="center"><img src="docs/img/vision-whiteboard.jpg" alt="Whiteboard sketch of the SignalSense idea" width="700"></p>
+
 <p align="center"><img src="docs/img/architecture.svg" alt="SignalSense architecture: sensor input, signal analysis, live dashboard and AI report" width="900"></p>
 
 ## What it does
@@ -21,7 +35,7 @@ Built for the Micro-Epsilon Hackathon 2026 (Hochschule Landshut).</p>
 
 <img src="docs/img/dashboard-live.png" alt="SignalSense live view with a simulated vibration fault" width="900">
 
-The screenshot uses the built-in sensor simulator (a mock of the ILD1420 interface) with a vibration fault triggered by hand. The hall climate chip, the rhythm clock and the history are simulated too. The sensor adapter has not been validated on real hardware.
+Dashboard shown with generated simulation data illustrating a vibration event. Environmental values and historical patterns are simulated for demonstration. Live sensor integration has not yet been hardware-tested.
 
 ### Research track: open data from TU Dresden
 
