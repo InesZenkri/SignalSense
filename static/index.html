@@ -17,6 +17,9 @@
                display: flex; justify-content: space-between; align-items: center; }
     .range button { text-transform: none; letter-spacing: 0; margin-left: 4px; }
     .range button.on { background: #38bdf8; color: var(--bg); }
+    .tabs { display: flex; justify-content: center; gap: 8px; margin: 12px 0 4px; }
+    .tabs button { border-radius: 999px; padding: 8px 18px; font-size: 0.95rem; background: var(--card); border: 1px solid var(--line); color: #cbd5e1; }
+    .tabs button.on { background: #3b82f6; border-color: #3b82f6; color: white; }
     .row { display: grid; gap: 12px; }
     .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
     .kpi .l { font-size: 0.8rem; color: var(--muted); }
@@ -78,7 +81,6 @@
   <div class="top" style="margin-bottom:0">
     <h1>Micro-Epsilon Monitor <small id="idBadge"></small></h1>
     <div class="chip" id="roomChip">🌡️ -- °C · 💧 -- %</div>
-    <button id="reportBtn" class="primary" onclick="downloadReport()">PDF-Bericht</button>
     <div class="chip">Rolle:
       <select id="roleSelect" onchange="setRole(this.value)">
         <option value="band">Bandmitarbeiter</option>
@@ -88,6 +90,14 @@
     </div>
   </div>
 
+  <nav class="tabs" data-roles="tech lead">
+    <button data-tab="live" class="on" onclick="setTab('live')">Live</button>
+    <button data-tab="logs" data-roles="tech" onclick="setTab('logs')">Logs</button>
+    <button data-tab="info" onclick="setTab('info')">Info</button>
+    <button data-tab="ai" onclick="setTab('ai')">AI Bericht</button>
+  </nav>
+
+  <section class="tab" id="tab-live">
   <!-- Bandmitarbeiter: nur Ampel -->
   <div class="card" data-roles="band" style="margin-top:10px; text-align:center; padding:18px">
     <div class="sub">Folie in Ordnung?</div>
@@ -135,8 +145,38 @@
     </div>
   </div>
 
+  <details class="demo" id="demoBox">
+    <summary>Demo-Steuerung: Fehler auslösen · Zufallsstörungen an/aus</summary>
+    <div class="controls" id="simControls">
+      <span id="simButtons" class="controls" style="margin:0"></span>
+      <button class="random" id="btn-random" onclick="toggleRandom()">Zufallsstörungen: aus</button>
+    </div>
+    <div style="font-size:0.8rem; color:var(--muted)">Ein Klick startet den Fehler, ein zweiter Klick stoppt ihn. Spike ist immer ein einzelner Zacken. Die Erkennung weiß nicht, welcher Knopf gedrückt wurde.</div>
+  </details>
+
+  </section>
+
+  <section class="tab" id="tab-logs" hidden>
+  <div class="card" style="margin-top:12px" data-roles="tech">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong>Störungsprotokoll</strong>
+      <div>
+        <label style="font-size:0.85rem; color:var(--muted);">Filter Label: </label>
+        <select id="labelFilter" onchange="loadFaults()"></select>
+      </div>
+    </div>
+    <div style="max-height: 420px; overflow-y: auto; margin-top: 8px">
+    <table>
+      <thead><tr><th>#</th><th>Beginn</th><th>Ende</th><th>Dauer</th><th>Kategorie</th><th>Muster</th><th>Begründung</th><th>Max STUMPY</th></tr></thead>
+      <tbody id="faultTableBody"></tbody>
+    </table>
+    </div>
+  </div>
+
+  </section>
+
+  <section class="tab" id="tab-info" hidden>
   <!-- 3. WEITERE INFOS (unten) -->
-  <div class="section" data-roles="tech lead" style="margin-top:28px"><span>Weitere Infos</span></div>
   <div class="row" style="grid-template-columns: 1fr 1.6fr 1fr" data-roles="tech lead">
     <div class="card kpi"><div class="l">Letzte Störung</div><div class="v" id="kDist" style="color:#ef4444">--</div><div class="s" id="kDistS"></div>
       <div style="display:none"><span id="kNow"></span><span id="kNowSince"></span><span id="kTol"></span><span id="kTolS"></span></div>
@@ -181,35 +221,22 @@
     <span style="margin-left:10px;"></span>
     <button id="btn-sensor-toggle" class="danger" onclick="toggleSensor()">Sensor stoppen</button>
     <button class="primary" onclick="saveRun()">Ablauf speichern (CSV)</button>
-    <button class="ai" onclick="runSummary()">STUMPY-Auswertung</button>
   </div>
-  <div class="card" data-roles="tech">
-    <div id="aiOutput" style="color:var(--muted); margin-top:0">Klicke auf "STUMPY-Auswertung", um die erkannten Abschnitte zusammenzufassen.</div>
-  </div>
-  <div class="card" style="margin-top:12px" data-roles="tech">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-      <strong>Störungsprotokoll</strong>
-      <div>
-        <label style="font-size:0.85rem; color:var(--muted);">Filter Label: </label>
-        <select id="labelFilter" onchange="loadFaults()"></select>
+  </section>
+
+  <section class="tab" id="tab-ai" hidden>
+    <div class="card" style="margin-top:10px">
+      <div class="sub">AI Bericht</div>
+      <p style="color:var(--muted); margin:4px 0 12px">PDF mit den erkannten Mustern der letzten 24 Stunden und einer KI-Erklärung.</p>
+      <div class="controls" style="margin:0">
+        <button id="reportBtn" class="primary" onclick="downloadReport()">PDF-Bericht</button>
+        <button class="ai" onclick="runSummary()">STUMPY-Auswertung</button>
       </div>
     </div>
-    <div style="max-height: 420px; overflow-y: auto; margin-top: 8px">
-    <table>
-      <thead><tr><th>#</th><th>Beginn</th><th>Ende</th><th>Dauer</th><th>Kategorie</th><th>Muster</th><th>Begründung</th><th>Max STUMPY</th></tr></thead>
-      <tbody id="faultTableBody"></tbody>
-    </table>
-    </div>
+  <div class="card" style="margin-top:12px">
+    <div id="aiOutput" style="color:var(--muted); margin-top:0">Klicke auf "STUMPY-Auswertung", um die erkannten Abschnitte zusammenzufassen.</div>
   </div>
-
-  <details class="demo" id="demoBox">
-    <summary>Demo-Steuerung: Fehler auslösen · Zufallsstörungen an/aus</summary>
-    <div class="controls" id="simControls">
-      <span id="simButtons" class="controls" style="margin:0"></span>
-      <button class="random" id="btn-random" onclick="toggleRandom()">Zufallsstörungen: aus</button>
-    </div>
-    <div style="font-size:0.8rem; color:var(--muted)">Ein Klick startet den Fehler, ein zweiter Klick stoppt ihn. Spike ist immer ein einzelner Zacken. Die Erkennung weiß nicht, welcher Knopf gedrückt wurde.</div>
-  </details>
+  </section>
 
   <script>
     // ---------- Farben, Rollen ----------
@@ -225,8 +252,16 @@
     const LABELS = ["Vibration", "Spike", "Thermal Drift", "Offset", "Excessive Noise", "Coating Defect", "Unknown"];
     const WINDOW_S = 60;
 
+    function setTab(tab) {
+      document.querySelectorAll("section.tab").forEach(t => t.hidden = t.id !== "tab-" + tab);
+      document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+      if (tab === "live") chart.resize();
+    }
+
     function setRole(role) {
       document.body.dataset.role = role;
+      const cur = document.querySelector(".tabs button.on");
+      if (role === "band" || (cur && cur.dataset.roles && !cur.dataset.roles.split(" ").includes(role))) setTab("live");
       try { history.replaceState(null, "", "#" + role); } catch (e) {}
       chart.resize();
     }
