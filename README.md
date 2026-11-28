@@ -29,6 +29,8 @@ Turn raw sensor signals into a clear picture of what's happening on the producti
 
 ## What it does
 
+SignalSense uses STUMPY, an open-source library for time-series pattern discovery and anomaly detection, alongside rules that label recognised signal patterns.
+
 1. **Signal analysis.** A one-second window of the measurement is checked by rules for known patterns (vibration, spike, drift, offset, noise, coating defect) and by a STUMPY matrix-profile novelty score. Something odd that matches no rule is shown as "Unknown".
 2. **Live dashboard.** FastAPI and a browser view (also as a desktop window): live signal with marked sections, a timeline and events, a rhythm clock, and views for technician and area manager.
 3. **AI report.** A one-page PDF. All numbers are calculated in code. Groq only writes the explanations from those facts, and simple checks filter suspect numbers or equipment claims. AI text still needs review.
@@ -38,12 +40,6 @@ Turn raw sensor signals into a clear picture of what's happening on the producti
 <img src="docs/img/dashboard-live.png" alt="SignalSense live view with a simulated vibration fault" width="900">
 
 Dashboard shown with generated simulation data illustrating a vibration event. Environmental values and historical patterns are simulated for demonstration. Live sensor integration has not yet been hardware-tested.
-
-### Research track: open data from TU Dresden
-
-<img src="docs/img/dresden-timeline.png" alt="Exploratory timeline of a TU Dresden temperature recording with seven numbered patterns" width="900">
-
-KMeans clustering (k=7) on window features of a public temperature recording. Patterns are numbered groups, not diagnoses, and humans name them. This is exploratory and not connected to the live detector. Data: Bartels (2022), TU Dresden, Zenodo 7178305, CC BY 4.0. Baumer OM20 sensors, not Micro-Epsilon. Details and limits: [docs/dresden-experiment.md](docs/dresden-experiment.md), [docs/dresden-novelty.md](docs/dresden-novelty.md), [docs/dresden-timeline.md](docs/dresden-timeline.md).
 
 ## Run it
 
@@ -57,12 +53,6 @@ uvicorn main:app
 Open http://127.0.0.1:8000. The simulator is on by default (`USE_MOCK=1`). `python desktop_app.py` opens the same app in a desktop window.
 
 For the AI report, set `GROQ_API_KEY` in the environment of the machine that runs the app. The key is never stored in the repository. Without it, the report shows "nicht verfügbar" where the AI text would be.
-
-## Status
-
-- Implemented and run with simulated sensor input: signal rules, the novelty score, the dashboard and the report.
-- Not validated on hardware: the sensor adapter and the MSC7401 reader below (unit-tested with a fake serial port only).
-- Exploratory: everything under the Dresden research track.
 
 ## Sensor reader (MSC7401, RS485)
 
