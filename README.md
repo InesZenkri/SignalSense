@@ -31,6 +31,8 @@ Turn raw sensor signals into a clear picture of what's happening on the producti
 
 SignalSense uses STUMPY, an open-source library for time-series pattern discovery and anomaly detection, alongside rules that label recognised signal patterns.
 
+Our development included a review of public sensor datasets and experiments with clustering and anomaly detection on open temperature recordings. This research helped us explore how recurring patterns and unusual behaviour can be made easier to interpret.
+
 1. **Signal analysis.** A one-second window of the measurement is checked by rules for known patterns (vibration, spike, drift, offset, noise, coating defect) and by a STUMPY matrix-profile novelty score. Something odd that matches no rule is shown as "Unknown".
 2. **Live dashboard.** FastAPI and a browser view (also as a desktop window): live signal with marked sections, a timeline and events, a rhythm clock, and views for technician and area manager.
 3. **AI report.** A one-page PDF. All numbers are calculated in code. Groq only writes the explanations from those facts, and simple checks filter suspect numbers or equipment claims. AI text still needs review.
